@@ -6,19 +6,12 @@ import re
 
 from cryptography.fernet import InvalidToken
 from mcp.server.transport_security import TransportSecuritySettings
-from starlette.responses import HTMLResponse, Response
+from starlette.responses import Response
 from starlette.routing import Route
 
+from browser_flow import browser_render, guide, landing, sample_cover
 from card_downloads import open_ticket
 from wrapped_mcp import make_cards, server
-
-
-async def home(_request):
-    return HTMLResponse("""<!doctype html><html lang="en"><meta charset="utf-8">
-<title>AI Wrapped MCP</title><h1>AI Wrapped</h1>
-<p>Add this site's <code>/mcp</code> URL as a connector, then ask:
-<q>Show me a sample AI Wrapped.</q></p>
-<p><a href="https://github.com/AnitaKirkovska/ai-wrapped">Source and setup</a></p></html>""")
 
 
 def download(request):
@@ -35,8 +28,9 @@ def download(request):
     with BytesIO() as content:
         images[0][1].save(content, "PNG")
         data = content.getvalue()
+    disposition = "inline" if request.query_params.get("preview") == "1" else "attachment"
     return Response(data, media_type="image/png", headers={
-        "Content-Disposition": f'attachment; filename="{stem}.png"',
+        "Content-Disposition": f'{disposition}; filename="{stem}.png"',
         "Cache-Control": "private, no-store",
         "Referrer-Policy": "no-referrer",
     })
@@ -67,4 +61,9 @@ app = server.streamable_http_app(
     max_request_body_size=65536,
     transport_security=transport_security(),
 )
-app.routes.extend([Route("/", home), Route("/cards/{ticket}/{filename}", download)])
+app.routes.insert(0, Route("/mcp", landing, methods=["GET"]))
+app.routes.extend([
+    Route("/", landing), Route("/guide", guide), Route("/sample-cover.webp", sample_cover),
+    Route("/render", browser_render, methods=["POST"]),
+    Route("/cards/{ticket}/{filename}", download),
+])

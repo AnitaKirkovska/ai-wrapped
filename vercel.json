@@ -4,12 +4,15 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 30,
-      "includeFiles": "{skills/ai-wrapped/assets/**,skills/ai-wrapped/references/**,runtime-icons/**}"
+      "includeFiles": "{skills/ai-wrapped/assets/**,skills/ai-wrapped/references/**,runtime-icons/**,web/**}"
     }
   },
   "rewrites": [
     {"source": "/", "destination": "/api"},
     {"source": "/mcp", "destination": "/api"},
+    {"source": "/guide", "destination": "/api"},
+    {"source": "/render", "destination": "/api"},
+    {"source": "/sample-cover.webp", "destination": "/api"},
     {"source": "/cards/:path*", "destination": "/api"}
   ]
 }

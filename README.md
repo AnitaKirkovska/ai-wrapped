@@ -2,7 +2,11 @@
 
 Turn your AI usage into a five-card recap. The cover takes the icon of the assistant you're using. The other cards use grainy gradients, pixel typography, and a different color for each story.
 
-## Add the connector
+## Start with one link
+
+Open [AI Wrapped](https://ai-wrapped-mcp.vercel.app/mcp) to start a chat in Claude Desktop, copy a prompt for the web, or try the sample. You can also paste the same URL into your assistant and ask, “Create my AI Wrapped with this link.” The [public guide](https://ai-wrapped-mcp.vercel.app/guide) shows the assistant how to prepare a share-safe report. Review that report on the page and generate the cards.
+
+## Add the optional MCP connector
 
 In Claude, go to **Customize → Connectors → Add custom connector**. Use **AI Wrapped** as the name and paste this URL.
 

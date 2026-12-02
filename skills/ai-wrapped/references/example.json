@@ -1,0 +1,40 @@
+{
+  "sample": true,
+  "scope": "Illustrative sample only",
+  "overview": {
+    "value": 2847,
+    "label": "conversations with AI",
+    "stats": [
+      {"value": "14.2M", "label": "Tokens used"},
+      {"value": 287, "label": "Active days"},
+      {"value": 3461, "label": "Prompts sent"},
+      {"value": "2h 18m", "label": "Longest chat"}
+    ]
+  },
+  "obsessions": [
+    {"label": "Building products", "count": 42},
+    {"label": "Research and learning", "count": 26},
+    {"label": "Writing and marketing", "count": 18},
+    {"label": "Debugging", "count": 9},
+    {"label": "Existential questions", "count": 5}
+  ],
+  "personality": {
+    "lead": "The Relentless",
+    "name": "Builder",
+    "description": "You turn passing ideas into projects. The first draft is where you start."
+  },
+  "build": {
+    "value": 8,
+    "label": "projects shipped",
+    "stats": [
+      {"value": 23, "label": "Projects started"},
+      {"value": 142, "label": "Bugs fixed"},
+      {"value": 17, "label": "New skills explored"}
+    ]
+  },
+  "toxic_trait": {
+    "lines": ["Make it", "better."],
+    "count": 342,
+    "count_label": "times you asked AI for a redo"
+  }
+}

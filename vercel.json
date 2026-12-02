@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "functions": {"app.py": {"maxDuration": 30, "includeFiles": "{skills/ai-wrapped/assets/**,skills/ai-wrapped/references/**,runtime-icons/**}"}}
+}

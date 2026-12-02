@@ -1,0 +1,37 @@
+# AI Wrapped
+
+Turn your AI usage into a five-card recap. The cover takes the icon of the assistant you're using. The other cards use grainy gradients, pixel typography, and a different color for each story.
+
+## Add the connector
+
+In Claude, go to **Customize → Connectors → Add custom connector**. Use **AI Wrapped** as the name and paste this URL.
+
+```text
+https://ai-wrapped-mcp.vercel.app/mcp
+```
+
+Choose **No sign in** if prompted. Then ask **“Show me a sample AI Wrapped.”** To make a personal recap, ask **“Make my AI Wrapped using the usage data you can access.”** The connector gives the assistant its workflow and can render the cards from a usage summary you supply. [Claude connector setup](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+
+For Claude Code, add the same remote connector from a terminal.
+
+```bash
+claude mcp add --transport http ai-wrapped https://ai-wrapped-mcp.vercel.app/mcp
+```
+
+The hosted connector returns individual cards and full-resolution PNG links that expire after an hour. Use share-safe aggregates and short summaries. The renderer processes the report in memory and regenerates the cards from each encrypted download link.
+
+## Use the skill locally
+
+The reusable [AI Wrapped skill](skills/ai-wrapped/SKILL.md) lives in `skills/ai-wrapped`. It includes the templates, Pixel Code Bold, the Python renderer, and an example report. Keep the folder intact when installing it. [Setup for different assistants](skills/ai-wrapped/references/report.md#use-on-different-hosts)
+
+## Run your own MCP
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python wrapped_mcp.py
+```
+
+This starts the stdio transport. For Streamable HTTP, use `.venv/bin/python -m uvicorn app:app` and connect to `http://127.0.0.1:8000/mcp`. See [self-hosting](docs/hosting.md) for custom domains, assistant icon assets, and PNG download links.
+
+Assistant marks identify the corresponding products and belong to their owners. [Pixel Code Bold license](skills/ai-wrapped/assets/fonts/OFL.txt)

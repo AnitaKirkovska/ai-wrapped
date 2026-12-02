@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI Wrapped"
+  short_description: "Create a personalized AI year in review"
+  default_prompt: "Use $ai-wrapped to make my AI Wrapped from the usage data I can share."

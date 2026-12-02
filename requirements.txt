@@ -1,0 +1,4 @@
+mcp==2.3.0
+Pillow>=12.2,<14
+uvicorn>=0.34,<1
+cryptography>=46,<52

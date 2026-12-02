@@ -5,3 +5,5 @@ __pycache__/
 outputs/
 reports/
 .env*
+!runtime-icons/
+!runtime-icons/**

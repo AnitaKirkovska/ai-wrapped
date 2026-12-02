@@ -38,6 +38,13 @@ LEFT, RIGHT, CENTER = 84, 996, 540
 IVORY = "#faf9f4"
 GRAY = "#d6d0c4"
 RULE = "#3d3c3b"
+FRAME_COLORS = {
+    "01": "#50495d",
+    "02": "#536645",
+    "03": "#725641",
+    "04": "#416768",
+    "05": "#724950",
+}
 COLOR_PAIRS = (
     ("#a2e532", "#d0f958"),
     ("#21b7f0", "#55e2f8"),
@@ -215,6 +222,10 @@ def divider(draw, y, tint=RULE):
     draw.rectangle((LEFT, y, RIGHT, y + 1), fill=tint)
 
 
+def short_divider(draw, y, tint=RULE):
+    draw.line((CENTER - 44, y, CENTER + 44, y), fill=tint, width=2)
+
+
 def stat_row(draw, records, y, value_size, label_size, ink, muted, gutter=18):
     stride = (RIGHT - LEFT) / len(records)
     for index, (value, label) in enumerate(records):
@@ -303,8 +314,10 @@ def cover(report, theme, name, preset_icons, custom_icon, scope):
                 rows, size = wrapped(scope, "regular", 35, 740, 3)
             except ValueError:
                 rows, size = [], 35  # Long coverage notes still appear in the report metadata.
+            if rows:
+                short_divider(draw, 1054, muted)
             for i, row in enumerate(rows):
-                write(draw, row, CENTER, 1102 + i * 46, size, fill=muted, align="center")
+                write(draw, row, CENTER, 1111 + i * 46, size, fill=muted, align="center")
     return stem, image
 
 
@@ -387,15 +400,19 @@ def themes(entries):
     image = load_background("02-your-ai-obsessions")
     draw = ImageDraw.Draw(image)
     subtitle(draw, "Your recurring themes", "#e3f4c2")
+    first_baseline, stride, headline_size = (
+        (646, 0, 124), (478, 330, 92), (382, 285, 78), (323, 237, 70),
+    )[len(entries) - 1]
     for i, entry in enumerate(entries):
         topic = mapping(entry, f"themes[{i}]")
-        baseline = 323 + i * 237 + (4 - len(entries)) * 71
+        baseline = first_baseline + i * stride
         label = text(topic.get("label"), f"themes[{i}].label")
-        write(draw, label, LEFT, baseline, 70, "pixel", "#c8fa54")
-        description = text(topic.get("description"), f"themes[{i}].description")
-        rows, size = wrapped(description, "regular", 37, 824, 3)
-        for j, row in enumerate(rows):
-            write(draw, row, LEFT, baseline + 58 + j * 42, size, fill=GRAY)
+        write(draw, label, LEFT, baseline, headline_size, "pixel", "#c8fa54")
+        if "description" in topic:
+            description = text(topic["description"], f"themes[{i}].description")
+            rows, size = wrapped(description, "regular", 37, 824, 3)
+            for j, row in enumerate(rows):
+                write(draw, row, LEFT, baseline + 58 + j * 42, size, fill=GRAY)
         if i < len(entries) - 1:
             divider(draw, baseline + 178)
     return "02-your-recurring-themes", image
@@ -409,9 +426,11 @@ def personality(data):
     subtitle(draw, "Your AI personality", "#ffdbaf")
     write(draw, text(data.get("lead"), "personality.lead"), CENTER, 491, 128, "bold", align="center")
     write(draw, text(data.get("name"), "personality.name"), CENTER, 707, 192, "pixel", "#ffaa45", align="center")
-    rows, size = wrapped(text(data.get("description"), "personality.description"), "regular", 43, 720, 3)
-    for i, row in enumerate(rows):
-        write(draw, row, CENTER, 905+i*63, size, fill=IVORY if i == 0 else GRAY, align="center")
+    if "description" in data:
+        short_divider(draw, 810, "#a27855")
+        rows, size = wrapped(text(data["description"], "personality.description"), "regular", 43, 720, 3)
+        for i, row in enumerate(rows):
+            write(draw, row, CENTER, 905+i*63, size, fill=IVORY if i == 0 else GRAY, align="center")
     return stem, image
 
 
@@ -447,12 +466,11 @@ def work(data):
         write(draw, text(entry, f"work.highlights[{i}]"), CENTER, 664 + i * 76,
               49, align="center", width=820)
     if "timeline" in data:
-        divider(draw, 934)
-        write(draw, "HOW IT CHANGED", CENTER, 1014, 27, "mono", "#c1f6f7", align="center")
+        divider(draw, 934, FRAME_COLORS["04"])
         timeline = text(data["timeline"], "work.timeline")
         rows, size = wrapped(timeline, "regular", 38, 800, 3)
         for i, row in enumerate(rows):
-            write(draw, row, CENTER, 1080 + i * 47, size, fill=GRAY, align="center")
+            write(draw, row, CENTER, 1026 + i * 47, size, fill=GRAY, align="center")
     return "04-what-you-worked-on", image
 
 
@@ -511,6 +529,7 @@ def signature_move(data):
     write(draw, text(lines[-1], "signature_move.lines"), CENTER,
           723 if len(lines) == 2 else 627, 142, "pixel", "#ff6d74", align="center")
     if "description" in data:
+        short_divider(draw, 824, "#a66a71")
         description = text(data["description"], "signature_move.description")
         rows, size = wrapped(description, "regular", 43, 740, 3)
         for i, row in enumerate(rows):
@@ -544,10 +563,13 @@ def make_cards(report, assistant, theme="dark", custom_icon=None, only=None):
                     images.append(render(report[key]))
                 break
 
-    if report.get("sample"):
-        for stem, image in images:
-            light = stem.endswith("-light")
-            write(ImageDraw.Draw(image), "SAMPLE DATA", CENTER, 1326, 17, "mono",
+    for stem, image in images:
+        draw = ImageDraw.Draw(image)
+        light = stem.endswith("-light")
+        frame = "#c6bdd1" if light else FRAME_COLORS[stem[:2]]
+        draw.rectangle((38, 43, WIDTH - 39, HEIGHT - 49), outline=frame, width=2)
+        if report.get("sample"):
+            write(draw, "SAMPLE DATA", CENTER, 1326, 17, "mono",
                   "#4e4a55" if light else "#c5c0d0", align="center")
 
     icon_sources = {mode: select_icon(name, preset_icons, mode, custom_icon)[1] for mode in modes}

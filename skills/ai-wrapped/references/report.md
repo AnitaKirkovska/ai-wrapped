@@ -34,8 +34,8 @@ Use a JSON object. The renderer always creates a cover and fills up to four stor
 | Cover | `scope` | Actual date range where known and a short source note, such as “From saved project notes” or “This conversation only.” Include it with the cards. |
 | Cover | `overview` | `value` and `label` for the main metric. Optional `stats` with up to four `{value, label}` entries. With only scope, the cover uses “Your AI Wrapped.” |
 | Themes | `obsessions` | One to five `{label, count}` categories. Assign one primary category per item in the classified subset. The script calculates the chart and percentages. |
-| Themes | `themes` | One to four `{label, description}` entries about observed themes, with descriptions up to 140 characters. Use these when the evidence is qualitative. |
-| Personality | `personality` | A short `lead`, a highlighted `name`, and a short `description` grounded in the user's working patterns. |
+| Themes | `themes` | One to four entries about observed themes. Each has a `label` and an optional `description`. |
+| Personality | `personality` | A short `lead` and a highlighted `name` grounded in the user's working patterns. Add a `description` if it gives a new detail. |
 | Work or usage rhythm | `build` | A verified outcome `{value, label}` and up to three additional outcome metrics in `stats`. Use a label that matches the evidence, such as “projects started.” |
 | Work or usage rhythm | `work` | A short `headline` describing the work mix, up to three `highlights`, and an optional `timeline` for an evidenced change across the period. |
 | Work or usage rhythm | `rhythm` | One to four `{value, label}` timing metrics, such as busiest month, busiest day of the week, daytime or late-night activity, and longest streak. |

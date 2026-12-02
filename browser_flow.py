@@ -99,10 +99,14 @@ Use this structure when the evidence supports qualitative stories.
   "cover": "dark",
   "report": {{
     "scope": "Highlights from saved project notes",
-    "themes": [{{"label": "Make it legible", "description": "You used diagrams and examples to explain complex ideas."}}],
-    "personality": {{"lead": "The hands-on", "name": "Explainer", "description": "You write and prototype to make ideas easier to understand."}},
-    "work": {{"headline": "Stories and prototypes", "highlights": ["Product messaging", "Interactive demos"], "timeline": "Early work focused on explaining the idea. Later work turned it into a demo."}},
-    "signature_move": {{"lines": ["Make it", "interactive."], "description": "You repeatedly turned static explanations into something the reader could try."}}
+    "themes": [
+      {{"label": "Make it legible", "description": "Diagrams for complex ideas."}},
+      {{"label": "Try the idea"}},
+      {{"label": "Find the right words"}}
+    ],
+    "personality": {{"lead": "The hands-on", "name": "Explainer"}},
+    "work": {{"headline": "Stories and prototypes", "highlights": ["Product messaging", "Interactive demos"], "timeline": "Early notes on messaging gave way to demos."}},
+    "signature_move": {{"lines": ["Make it", "interactive."]}}
   }}
 }}
 ```
@@ -110,12 +114,12 @@ Use this structure when the evidence supports qualitative stories.
 ## Card options
 
 - **Cover.** Always rendered. Optional `overview` takes `{{value, label, stats}}` with up to four secondary metrics of the form `{{value, label}}`. Metric values can be nonnegative integers or short display strings.
-- **Themes.** Choose `obsessions` with one to five `{{label, count}}` entries for measured topic counts, or `themes` with one to four `{{label, description}}` entries for observations.
-- **Personality.** Use `{{lead, name, description}}` grounded in observed work.
+- **Themes.** Choose `obsessions` with one to five `{{label, count}}` entries for measured topic counts, or `themes` with one to four labels and an optional `description` per label.
+- **Personality.** Use `lead` and `name` grounded in observed work, with an optional `description`.
 - **Work or usage rhythm.** Choose `build` with `{{value, label, stats}}` and up to three secondary outcome metrics, `work` with a short `headline`, up to three `highlights`, and an optional `timeline`, or `rhythm` with one to four `{{value, label}}` metrics from timestamped records.
 - **Signature move or recurring phrase.** Choose `signature_move` with one or two short `lines` and an optional `description`, or `toxic_trait` with one or two `lines` and an optional measured `count` plus `count_label`.
 
-Choose one option in each slot. Counts apply to the evidence covered by the report. Use the cover when that's all the evidence supports, or mix qualitative cards with measured stats. Available cover styles are `dark`, `light`, and `both`.
+Choose one option in each slot. Use short headlines and labels. Add at most one short phrase of supporting copy where it adds a new detail. Counts apply to the evidence covered by the report. Use the cover when that's all the evidence supports, or mix qualitative cards with measured stats. Available cover styles are `dark`, `light`, and `both`.
 """
 
 

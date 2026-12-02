@@ -1,12 +1,12 @@
 # AI Wrapped
 
-Turn your chats, saved notes, or usage data into a recap of up to five cards. The cover takes the icon of the assistant you're using. The other cards use grainy gradients, pixel typography, and a different color for each story.
+See what your assistant has picked up about you in a cover and up to four notes. The cover uses the active assistant's icon. Each observation gets its own grainy, pixel-type card.
 
 ## Start with one link
 
-Open [AI Wrapped](https://ai-wrapped-mcp.vercel.app/mcp) and choose your assistant. Supported draft links prefill the prompt. The other options open their assistant and copy the prompt for pasting. You can also paste the same URL into your assistant and ask, “Create my AI Wrapped with this link.” The [public guide](https://ai-wrapped-mcp.vercel.app/guide) tells the assistant to search its available history or notes and generate using the evidence it finds. The report link opens a chapter-by-chapter recap, including any available moments and all card downloads.
+Open [AI Wrapped](https://ai-wrapped-mcp.vercel.app/mcp) and choose your assistant. Supported draft links prefill the prompt. The other options open their assistant and copy the prompt for pasting. You can also paste the same URL into your assistant and ask, “Create my AI Wrapped with this link.” The assistant uses the memory, notes, or conversation it can access. Where the chat supports it, the cards appear inline with a **Watch the animated cards** link. The viewer keeps the motion inside the artwork. [Assistant guide](https://ai-wrapped-mcp.vercel.app/guide)
 
-With notes or a single chat, the cards can show recurring themes, working style, work highlights, and a signature move. When records support it, the recap can show usage totals, topic shares, or a usage rhythm card. Each report states what its sources cover.
+One remembered preference or a concrete exchange is enough to make a note. The measured recap format is available when requested and supported by the records. Each report states what its sources cover.
 
 ## Add the optional MCP connector
 
@@ -24,7 +24,7 @@ For Claude Code, add the same remote connector from a terminal.
 claude mcp add --transport http ai-wrapped https://ai-wrapped-mcp.vercel.app/mcp
 ```
 
-The hosted connector returns individual cards and full-resolution PNG links that expire after an hour. Use share-safe aggregates and short summaries. The renderer processes the report in memory and regenerates the cards from each encrypted download link.
+The hosted connector returns lightweight images for chat and full-resolution PNG links that expire after an hour. The optional animated viewer can regenerate the deck from a share-safe report. The renderer processes reports in memory.
 
 ## Use the skill locally
 

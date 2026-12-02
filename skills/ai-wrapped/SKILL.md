@@ -1,14 +1,14 @@
 ---
 name: ai-wrapped
-description: Create a shareable AI Wrapped year-in-review, shorter usage recap, or design sample with the current assistant's icon. Generate themed cards from measured usage or qualitative patterns in accessible chats, saved notes, and project activity.
+description: Create AI Wrapped cards about what the assistant has picked up about the user. Use accessible memory, notes, or current chat. Also supports measured usage recaps and design samples when requested.
 ---
 
 # AI Wrapped
 
 1. Identify the **assistant hosting this run**, using the host's identity or the user's explicit choice. Pass it to the renderer with `--assistant`. The recognized choices are Codex, Grok Bot, Claude, Claude Code, Gemini, Mistral, Meta Muse, and ChatGPT. For a local model or other assistant, pass its name and an available icon file using `--icon`. When a host exposes its own icon or the user supplies one, that file takes precedence. Use `auto` only when an identity marker is available. Follow [host routing](references/report.md#assistant-icons) for ambiguous cases.
-2. First search the past chats, saved notes, memory, and project activity already accessible. Use any supplied export or figures and fall back to what the current conversation shows. Use the requested period or the current calendar year to date when the evidence covers it. Label the actual dates and sources. For limited history, use qualitative stories about themes, working style, work highlights, and a grounded signature move. Look for concrete turning points and moments alongside any verifiable counts and trends. Build the JSON described in [report inputs](references/report.md#report-input).
-3. Use short headlines and labels, with a brief supporting phrase only where it adds a detail. Run [the renderer](scripts/render.py) with Python 3.10+ and Pillow 10.1+ in the existing runtime or a task-local environment. Give each run a fresh output directory. Keep the large assistant icon on the cover and use the four colored templates for the story cards. Use `--cover both` when the user wants both themes.
-4. Generate in this turn without requesting an export, numbers, confirmation, or review. Use a branded cover when the evidence supports no other card. Open the generated PNGs to check icon identity, labels, and legibility. Return the individual cards listed in the renderer’s JSON output and one short scope note. Keep the underlying export and raw prompts out of the shareable output. Use [the sample](references/example.json) only when the user asks for a design preview.
+2. Use accessible memory, saved notes, and the current chat. Search past chats if the host already offers access. Build a short `notes` deck in your own voice, with one share-safe preference, habit, or concrete exchange per card. Use exact quotes only when the wording is available. Let the evidence determine the length. An empty `notes` list renders the cover alone. See [report inputs](references/report.md#report-input) for the JSON and for measured recaps when requested.
+3. Generate in this turn without requesting an export, numbers, confirmation, or review. Use the AI Wrapped MCP if available, or run [the renderer](scripts/render.py) with Python 3.10+ and Pillow 10.1+ in a fresh output directory. Use `--cover both` when the user wants both themes. Keep raw transcripts and sensitive details out of the cards.
+4. Display the finished cards individually in chat when the host supports images. Add **Watch the animated cards** after the cards when the MCP gives you a `story_url`. Include a brief scope note when helpful. Use [the sample](references/notes-example.json) only when the user asks for a design preview.
 
 From the skill directory:
 

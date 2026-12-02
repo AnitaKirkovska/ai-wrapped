@@ -27,6 +27,14 @@ A local icon, configured icon directory, or available vendor asset supplies the 
 
 ## Report input
 
+### Notes deck
+
+Use an object with a short `scope` that states what the assistant could access and a `notes` list of zero to four observations. The cover always reads **Your AI has notes.** The other cards use the supplied titles in order. Choose each title based on the actual observation. [Illustrative notes deck](notes-example.json)
+
+Each note has a `title` up to 60 characters, one or two `lines` up to 90 characters each, and an optional `detail` up to 120 characters. The default `reveal` layout emphasizes the second line of a pair. Use `"layout": "pair"` to emphasize the first line. An empty list gives a cover-only report. The notes deck takes precedence when present.
+
+### Measured recap
+
 Use a JSON object. The renderer always creates a cover and fills up to four story slots with the available evidence. Each card section is optional. The first listed variant in each slot takes precedence if more than one is supplied. See [example.json](example.json) for a measured sample. Use `"sample": true` for illustrative values, which adds a visible sample-data mark.
 
 | Slot | Field | Contents |

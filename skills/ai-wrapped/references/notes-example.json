@@ -1,0 +1,24 @@
+{
+  "sample": true,
+  "scope": "Illustrative sample",
+  "notes": [
+    {
+      "title": "Your AI toxic trait",
+      "lines": ["Keep the headline.", "Fix the punctuation."]
+    },
+    {
+      "title": "Your two settings",
+      "lines": ["Make the idea bigger.", "Make the explanation shorter."],
+      "layout": "pair"
+    },
+    {
+      "title": "I know how quick tweaks end",
+      "lines": ["It started as a diagram.", "Now it has a demo."],
+      "detail": "You made the idea clickable so people could try it."
+    },
+    {
+      "title": "My read on you",
+      "lines": ["Creative director with a ship button."]
+    }
+  ]
+}

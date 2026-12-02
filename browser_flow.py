@@ -3,7 +3,6 @@
 from functools import lru_cache
 from html import escape
 from io import BytesIO
-import json
 import os
 from pathlib import Path
 from urllib.parse import quote
@@ -12,8 +11,8 @@ from pydantic import ValidationError, model_validator
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 
-from card_downloads import links_for
-from wrapped_mcp import Cover, Host, Input, Report, SKILL, make_cards
+from card_downloads import links_for, story_url
+from wrapped_mcp import Cover, Host, Input, Report, load_sample, make_cards
 from render import PRESETS, render_icon, select_icon
 
 WEB = Path(__file__).with_name("web")
@@ -45,12 +44,11 @@ def starter_prompt(assistant=None):
     origin = public_origin()
     branding = f"Use {assistant} as the assistant name on the cover. " if assistant else ""
     return (
-        f"Create my AI Wrapped now. Follow {origin}/guide. "
-        "First search the past chats, saved notes, memory, and project activity you can already access. "
-        "Use measured stats where available. With notes or a limited chat, use qualitative cards for themes, style, work highlights, and a signature move. "
-        "Generate in this turn without asking for an export, numbers, or approval. Label what the evidence covers and use share-safe summaries. "
+        f"Make my AI Wrapped: what have you picked up about me? Follow {origin}/guide. "
+        "Use the memory, saved notes, or chat you can access. Make a few short, share-safe cards in your own voice. "
+        "Generate now without asking me for more data. "
         + branding
-        + f"Render with the AI Wrapped MCP if available, or give me one named link that generates at {origin}/mcp."
+        + "Show the finished cards inline when your chat supports it, followed by an optional Watch the animated cards link."
     )
 
 
@@ -90,50 +88,30 @@ def bow_logos():
 
 def guide_text():
     origin = public_origin()
-    return f"""# AI Wrapped without a connector
+    return f"""# AI Wrapped
 
-When the user asks to create AI Wrapped, find the available usage evidence first and generate the recap in this turn. Use the native history or project-note search, saved memory, and other already accessible usage records. Search those sources directly when available. Then use the current conversation for any gaps. Apply the requested period, or the current year where the evidence supports it. Use the actual scope of the records found.
+Make a short recap of what you have picked up about the user. Use accessible saved memory, notes, and this conversation. Search past chats if the host already offers access. Label what you could see and create the cards in this turn.
 
-1. Use the current assistant product as `assistant` (for example, Claude). If you have saved notes or a substantive chat, make the recap from the themes, working style, range of work, and concrete habits you can actually see. Use `themes`, `personality`, `work`, and `signature_move` as supported. Look for a few specific milestones, turns, or surprises and add them to `moments` with a date only where supported. Use counts only for a clearly defined set you can verify. With an export, add conversation and prompt totals, average messages per conversation, measured topic counts, and timing or streaks when the records support them. Use the user's timezone if known and state the basis for any timing stats. A cover needs only a scope and assistant name if there are no usable stories.
-2. Generate now without asking the user for an export, numbers, a summary, confirmation, or review. Keep raw transcripts, private identifying details, credentials, and internal project names out of the report. Use only aggregate counts and share-safe descriptions. Use the sample only if asked for a sample, at {origin}/mcp#sample.
-3. If the AI Wrapped MCP is available, call `render_ai_wrapped` and use its `story_url` in a named link when present. Otherwise return a single named Markdown link such as **Open my AI Wrapped** pointing to `{origin}/mcp#report=` followed by the compact JSON payload, URL-encoded as a component using `encodeURIComponent(JSON.stringify(payload))` or equivalent. The recap opens automatically as a chapter-by-chapter story. Skip the raw encoded URL in the message body. A one-line scope note is enough.
-4. If you cannot produce the encoded link reliably, give the JSON in a code block with the link {origin}/mcp#create so the person can still generate the cards.
+1. Use the current assistant product as `assistant`. Include `scope` and a `notes` list with up to four observations. Give each card one specific, share-safe detail from a real exchange, remembered preference, or working habit. Write in your own voice and use exact quotes only when the wording is available. If evidence is thin, use fewer cards or `"notes": []` for just the cover. Use measured stats only when requested and verifiable.
+2. If the AI Wrapped MCP is available, call `render_ai_wrapped`. Present the images inline in order and put **Watch the animated cards** after the last card using `story_url`. If you can make an HTTP request and display images, POST the payload to `{origin}/render` as JSON and use the returned preview images inline. Use `story_url` for the optional link.
+3. If your chat cannot render or embed images, provide **Open my AI Wrapped** linking to `{origin}/mcp#report=` followed by the URL-encoded compact JSON. When encoding is unavailable, provide the JSON and {origin}/mcp#create. Use {origin}/mcp#sample when the user asks for a sample.
 
-## JSON example with saved notes
-
-Use this structure when the evidence supports qualitative stories.
+## Example
 
 ```json
 {{
   "assistant": "Claude",
   "cover": "dark",
   "report": {{
-    "scope": "Highlights from saved project notes",
-    "themes": [
-      {{"label": "Make it legible", "description": "Diagrams for complex ideas."}},
-      {{"label": "Try the idea"}},
-      {{"label": "Find the right words"}}
-    ],
-    "personality": {{"lead": "The hands-on", "name": "Explainer"}},
-    "work": {{"headline": "Stories and prototypes", "highlights": ["Product messaging", "Interactive demos"], "timeline": "Early notes on messaging gave way to demos."}},
-    "moments": [
-      {{"title": "The explanation became a demo", "detail": "A static product diagram became an interactive example readers could try."}}
-    ],
-    "signature_move": {{"lines": ["Make it", "interactive."]}}
+    "scope": "From saved project notes",
+    "notes": [
+      {{"title": "Your two settings", "lines": ["Make the idea bigger.", "Make the explanation shorter."], "layout": "pair"}}
+    ]
   }}
 }}
 ```
 
-## Card options
-
-- **Cover.** Always rendered. Optional `overview` takes `{{value, label, stats}}` with up to four secondary metrics of the form `{{value, label}}`. Metric values can be nonnegative integers or short display strings.
-- **Themes.** Choose `obsessions` with one to five `{{label, count}}` entries for measured topic counts, or `themes` with one to four labels and an optional `description` per label.
-- **Personality.** Use `lead` and `name` grounded in observed work, with an optional `description`.
-- **Work or usage rhythm.** Choose `build` with `{{value, label, stats}}` and up to three secondary outcome metrics, `work` with a short `headline`, up to three `highlights`, and an optional `timeline`, or `rhythm` with one to four `{{value, label}}` metrics from timestamped records.
-- **Signature move or recurring phrase.** Choose `signature_move` with one or two short `lines` and an optional `description`, or `toxic_trait` with one or two `lines` and an optional measured `count` plus `count_label`.
-- **Moments.** Add up to three `{{title, detail, when}}` entries for a browser-only chapter. Make each a concrete, share-safe before-and-after, milestone, or surprise. Omit `when` if the timing is unclear.
-
-Choose one option in each slot. Each stats card features one value and a short label. Put the strongest timing metric first in `rhythm`. Secondary figures and topic counts appear in the recap details. For qualitative cards, use short headlines and add a brief supporting phrase where it adds a new detail. Counts apply to the evidence covered by the report. Use the cover when that's all the evidence supports, or mix qualitative cards with measured stats. Available cover styles are `dark`, `light`, and `both`.
+Each note takes a title up to 60 characters, one or two lines up to 90 characters each, an optional detail up to 120 characters, and an optional layout. Use `reveal` for setup followed by payoff, or `pair` to emphasize the first of two lines. The cover defaults to dark. Use `both` only when the user wants a light version too. See the [report format](https://github.com/AnitaKirkovska/ai-wrapped/blob/main/skills/ai-wrapped/references/report.md#report-input) for measured fields.
 """
 
 
@@ -173,10 +151,6 @@ class BrowserReport(Input):
         return self
 
 
-def load_sample():
-    return json.loads((SKILL / "references" / "example.json").read_text(encoding="utf-8"))
-
-
 def render_response(payload):
     report = load_sample() if payload.sample else payload.report.model_dump(exclude_none=True)
     images, metadata = make_cards(report, payload.assistant, payload.cover)
@@ -184,11 +158,15 @@ def render_response(payload):
     if not links:
         return JSONResponse({"error": "Downloads are temporarily unavailable."}, status_code=503)
     story = {key: report[key] for key in (
-        "overview", "obsessions", "themes", "personality", "build", "work", "rhythm", "toxic_trait",
+        "notes", "overview", "obsessions", "themes", "personality", "build", "work", "rhythm", "toxic_trait",
         "signature_move", "moments",
     ) if key in report}
-    return JSONResponse({**metadata, "sample": payload.sample, "cards": links, "story": story},
-                        headers={"Cache-Control": "no-store"})
+    for card in links:
+        card["preview_url"] = card["url"] + "?preview=1"
+    return JSONResponse({
+        **metadata, "sample": payload.sample, "cards": links, "story": story,
+        "story_url": story_url(report, payload.assistant, payload.cover),
+    }, headers={"Cache-Control": "no-store"})
 
 
 async def browser_render(request):
@@ -215,7 +193,7 @@ async def browser_render(request):
 
 @lru_cache(maxsize=1)
 def sample_cover_bytes():
-    images, _ = make_cards(load_sample(), "Claude", only="01-the-numbers-dark")
+    images, _ = make_cards(load_sample(), "Claude", only="01-ai-has-notes-dark")
     with BytesIO() as output:
         images[0][1].resize((480, 600)).save(output, "WEBP", quality=88)
         return output.getvalue()

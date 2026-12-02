@@ -11,28 +11,38 @@ from starlette.routing import Route
 
 from browser_flow import assistant_icon, browser_render, guide, landing, sample_cover
 from card_downloads import open_ticket
-from wrapped_mcp import make_cards, server
+from wrapped_mcp import make_cards, note_sprite, server
 
 
 def download(request):
     stem = request.path_params["filename"].removesuffix(".png")
     if not re.fullmatch(r"0[1-5]-[a-z-]+", stem) or request.path_params["filename"] != f"{stem}.png":
         return Response(status_code=404)
+    sprite = request.query_params.get("layers") == "1"
     try:
         report, assistant, theme = open_ticket(request.path_params["ticket"])
-        images, _ = make_cards(report, assistant, theme, only=stem)
+        if sprite:
+            image = note_sprite(report, assistant, theme, stem)
+        else:
+            images, _ = make_cards(report, assistant, theme, only=stem)
+            image = images[0][1] if images else None
     except (InvalidToken, ValueError, OSError, UnicodeError):
         return Response("The download link expired or is invalid.", status_code=410)
-    if not images:
+    if image is None:
         return Response(status_code=404)
     with BytesIO() as content:
-        images[0][1].save(content, "PNG")
+        if sprite:
+            image.save(content, "WEBP", lossless=True, method=1)
+        else:
+            image.save(content, "PNG")
         data = content.getvalue()
+    headers = {"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"}
+    if sprite:
+        return Response(data, media_type="image/webp", headers=headers)
     disposition = "inline" if request.query_params.get("preview") == "1" else "attachment"
     return Response(data, media_type="image/png", headers={
+        **headers,
         "Content-Disposition": f'{disposition}; filename="{stem}.png"',
-        "Cache-Control": "private, no-store",
-        "Referrer-Policy": "no-referrer",
     })
 
 

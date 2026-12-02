@@ -219,6 +219,25 @@ def short_divider(draw, y, tint=RULE):
     draw.line((CENTER - 44, y, CENTER + 44, y), fill=tint, width=2)
 
 
+def frame_card(image, frame, sample, light=False):
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((38, 43, WIDTH - 39, HEIGHT - 49), outline=frame, width=2)
+    if sample:
+        write(draw, "SAMPLE DATA", CENTER, 1326, 17, "mono",
+              "#4e4a55" if light else "#c5c0d0", align="center")
+
+
+def centered_block(draw, value, middle, size, style, ink, width=840, max_lines=3):
+    try:
+        rows, size = wrapped(value, style, size, width, max_lines)
+    except ValueError:
+        span = (len(value) + max_lines - 1) // max_lines
+        rows, size = [value[i:i + span] for i in range(0, len(value), span)], 26
+    for i, row in enumerate(rows):
+        baseline = round(middle + (i - (len(rows) - 1) / 2) * size * 1.14 + size * .32)
+        write(draw, row, CENTER, baseline, size, style, ink, align="center", width=width)
+
+
 def main_stat(draw, value, label, tint):
     write(draw, value, CENTER, 743, 560, "pixel", tint, align="center", width=800)
     write(draw, label, CENTER, 850, 61, align="center", width=860)
@@ -303,6 +322,89 @@ def cover(report, theme, name, preset_icons, custom_icon, scope):
             for i, row in enumerate(rows):
                 write(draw, row, CENTER, 1111 + i * 46, size, fill=muted, align="center")
     return stem, image
+
+
+def notes_cover(mode, name, preset_icons, custom_icon, sample):
+    light = mode == "light"
+    base = load_background(f"01-the-numbers-{mode}")
+    frame_card(base, "#c6bdd1" if light else FRAME_COLORS["01"], sample, light)
+    logo = Image.new("RGBA", base.size)
+    words = Image.new("RGBA", base.size)
+    artwork, _ = select_icon(name, preset_icons, mode, custom_icon)
+    icon = render_icon(artwork, name)
+    logo.paste(icon, (CENTER - icon.width // 2, 496 - icon.height // 2))
+    draw = ImageDraw.Draw(words)
+    ink, muted = ("#17151c", "#4e4a55") if light else ("#f8f6ff", "#c5c0d0")
+    write(draw, "Your AI has notes.", CENTER, 990, 109, "pixel", ink, align="center")
+    write(draw, "Here’s what I’ve picked up about you.", CENTER, 1080, 44,
+          fill=muted, align="center")
+    return base, logo, words
+
+
+NOTE_PALETTES = (
+    ("05-your-ai-toxic-trait", "#ffdad4", "#ff7686"),
+    ("02-your-ai-obsessions", "#e3f4c2", "#c8fa54"),
+    ("03-your-ai-personality", "#ffdbaf", "#ffaa56"),
+    ("04-what-you-actually-built", "#c1f6f7", "#5cf1f9"),
+)
+
+
+def note_art(note, position, sample):
+    note = mapping(note, "note")
+    lines = note.get("lines")
+    if not isinstance(lines, list) or not 1 <= len(lines) <= 2:
+        raise ValueError("note.lines must contain one or two lines.")
+    layout = note.get("layout", "reveal")
+    if layout not in ("reveal", "pair"):
+        raise ValueError("note.layout must be reveal or pair.")
+    background, soft, accent = NOTE_PALETTES[position]
+    base = load_background(background)
+    frame_card(base, FRAME_COLORS[background[:2]], sample)
+    subtitle(ImageDraw.Draw(base), text(note.get("title"), "note.title"), soft)
+    first = Image.new("RGBA", base.size)
+    second = Image.new("RGBA", base.size)
+    first_line = text(lines[0], "note.lines[0]")
+    if len(lines) == 1:
+        centered_block(ImageDraw.Draw(first), first_line, 650, 137, "pixel", accent)
+    else:
+        pair = layout == "pair"
+        centered_block(ImageDraw.Draw(first), first_line, 455, 132 if pair else 87,
+                       "pixel" if pair else "bold", accent if pair else IVORY)
+        centered_block(ImageDraw.Draw(second), text(lines[1], "note.lines[1]"), 774,
+                       76 if pair else 123, "bold" if pair else "pixel", IVORY if pair else accent)
+    if note.get("detail"):
+        draw = ImageDraw.Draw(second)
+        short_divider(draw, 1005, soft)
+        centered_block(draw, text(note["detail"], "note.detail"), 1106, 43, "regular", soft, 752)
+    return base, first, second
+
+
+def notes_art(report, name, preset_icons, theme, custom_icon, only=None):
+    notes = report.get("notes")
+    if not isinstance(notes, list) or len(notes) > len(NOTE_PALETTES):
+        raise ValueError("notes must contain up to four cards.")
+    modes = ("dark", "light") if theme == "both" else (theme,)
+    for mode in modes:
+        stem = f"01-ai-has-notes-{mode}"
+        if not only or only == stem:
+            yield stem, notes_cover(mode, name, preset_icons, custom_icon, report.get("sample"))
+    for position, note in enumerate(notes):
+        stem = f"0{position + 2}-note"
+        if not only or only == stem:
+            yield stem, note_art(note, position, report.get("sample"))
+
+
+def note_sprite(report, assistant, theme, stem):
+    """Pack the background and two reveals into one image for the viewer."""
+    if "notes" not in report:
+        return None
+    name, preset_icons = identify(assistant, None)
+    for _, layers in notes_art(report, name, preset_icons, theme, None, only=stem):
+        strip = Image.new("RGBA", (WIDTH * len(layers), HEIGHT))
+        for i, layer in enumerate(layers):
+            strip.paste(layer, (i * WIDTH, 0))
+        return strip
+    return None
 
 
 def round_shares(counts):
@@ -531,6 +633,15 @@ def make_cards(report, assistant, theme="dark", custom_icon=None, only=None):
         raise ValueError("sample must be true or false.")
     scope = text(report["scope"], "scope") if "scope" in report else None
     modes = ("dark", "light") if theme == "both" else (theme,)
+    if "notes" in report:
+        images = []
+        for stem, (base, first, second) in notes_art(report, name, preset_icons, theme, custom_icon, only):
+            base.paste(first, mask=first.getchannel("A"))
+            base.paste(second, mask=second.getchannel("A"))
+            images.append((stem, base))
+        sources = {mode: select_icon(name, preset_icons, mode, custom_icon)[1] for mode in modes}
+        source = next(iter(sources.values())) if len(set(sources.values())) == 1 else sources
+        return images, {"assistant": name, "icon_source": source, "scope": scope, "deck_style": "notes"}
     modes = tuple(mode for mode in modes if not only or only == f"01-the-numbers-{mode}")
     images = [cover(report, mode, name, preset_icons, custom_icon, scope) for mode in modes]
     slots = (
@@ -551,13 +662,9 @@ def make_cards(report, assistant, theme="dark", custom_icon=None, only=None):
                 break
 
     for stem, image in images:
-        draw = ImageDraw.Draw(image)
         light = stem.endswith("-light")
         frame = "#c6bdd1" if light else FRAME_COLORS[stem[:2]]
-        draw.rectangle((38, 43, WIDTH - 39, HEIGHT - 49), outline=frame, width=2)
-        if report.get("sample"):
-            write(draw, "SAMPLE DATA", CENTER, 1326, 17, "mono",
-                  "#4e4a55" if light else "#c5c0d0", align="center")
+        frame_card(image, frame, report.get("sample"), light)
 
     icon_sources = {mode: select_icon(name, preset_icons, mode, custom_icon)[1] for mode in modes}
     icon_source = next(iter(icon_sources.values())) if len(set(icon_sources.values())) == 1 else icon_sources

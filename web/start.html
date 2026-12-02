@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Turn the time you spent with AI into a five-card recap. Choose an assistant and download your cards.">
+<meta name="description" content="Turn available chats, notes, or usage data into an AI Wrapped recap.">
 <meta name="theme-color" content="#101411">
 <title>Make your AI Wrapped</title>
 <style>
@@ -37,7 +37,10 @@
   .assistant-picker summary::after { content:""; width:8px; height:8px; border-right:2px solid; border-bottom:2px solid; transform:translateY(-2px) rotate(45deg); }
   .assistant-picker[open] summary::after { transform:translateY(2px) rotate(225deg); }
   .assistant-list { position:absolute; width:100%; max-height:min(57vh,360px); overflow:auto; margin:9px 0 0; padding:5px; list-style:none; border:1px solid var(--border); border-radius:11px; background:var(--surface); box-shadow:0 16px 44px #0008; }
-  .assistant-option { display:flex; gap:3px; flex-direction:column; width:100%; text-align:left; padding:9px 12px; color:var(--ink); background:transparent; border:0; border-radius:6px; text-decoration:none; font-size:.95rem; font-weight:700; }
+  .assistant-option { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:9px 12px; color:var(--ink); background:transparent; border:0; border-radius:6px; text-decoration:none; font-size:.95rem; font-weight:700; }
+  .assistant-label { min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .assistant-logo { flex:none; display:block; width:32px; height:32px; border-radius:7px; object-fit:contain; }
+  .terminal-logo { display:grid; place-items:center; border:1px solid var(--border); color:var(--soft); font:700 .82rem ui-monospace,monospace; }
   .assistant-option small { color:var(--soft); font-size:.76rem; font-weight:400; }
   .assistant-option:hover, .assistant-option:focus-visible { background:#263222; }
   .assistant-option:focus-visible { outline-offset:-3px; }
@@ -73,7 +76,7 @@
     <section class="hero" aria-labelledby="title">
       <div>
         <h1 id="title">Your AI<br><span>Wrapped.</span></h1>
-        <p class="lede">Make a five-card recap with your assistant’s icon on the cover. Choose your assistant to start.</p>
+        <p class="lede">Turn your chats, notes, or usage stats into a recap with your assistant’s icon on the cover.</p>
         <details class="assistant-picker" id="assistant-picker">
           <summary class="button primary">Choose your assistant</summary>
           <ul class="assistant-list" aria-label="Assistants">
@@ -123,7 +126,18 @@
   const picker = byId("assistant-picker");
   const results = byId("cards");
   const grid = byId("grid");
-  const titles = ["Your year in numbers", "Your AI obsessions", "Your AI personality", "What you actually built", "Your AI toxic trait"];
+  const titles = {
+    "01-the-numbers-dark": "Your AI Wrapped (dark)",
+    "01-the-numbers-light": "Your AI Wrapped (light)",
+    "02-your-ai-obsessions": "Your AI obsessions",
+    "02-your-recurring-themes": "Your recurring themes",
+    "03-your-ai-personality": "Your AI personality",
+    "04-what-you-actually-built": "What you actually built",
+    "04-what-you-worked-on": "What you worked on",
+    "04-your-usage-rhythm": "Your usage rhythm",
+    "05-your-ai-toxic-trait": "Your AI toxic trait",
+    "05-your-signature-move": "Your signature move"
+  };
   let pending = false;
 
   function notify(target, text, error = false) {
@@ -132,10 +146,7 @@
   }
 
   function titleFor(file) {
-    const title = titles[Number(file.slice(0, 2)) - 1];
-    if (file.includes("the-numbers-light")) return title + " (light)";
-    if (file.includes("the-numbers-dark")) return title + " (dark)";
-    return title;
+    return titles[file.replace(/\.png$/, "")] ?? "AI Wrapped card";
   }
 
   function showCards(data) {

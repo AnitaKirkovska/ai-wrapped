@@ -9,7 +9,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.responses import Response
 from starlette.routing import Route
 
-from browser_flow import browser_render, guide, landing, sample_cover
+from browser_flow import assistant_icon, browser_render, guide, landing, sample_cover
 from card_downloads import open_ticket
 from wrapped_mcp import make_cards, server
 
@@ -64,6 +64,7 @@ app = server.streamable_http_app(
 app.routes.insert(0, Route("/mcp", landing, methods=["GET"]))
 app.routes.extend([
     Route("/", landing), Route("/guide", guide), Route("/sample-cover.webp", sample_cover),
+    Route("/assistant-icons/{assistant}.webp", assistant_icon),
     Route("/render", browser_render, methods=["POST"]),
     Route("/cards/{ticket}/{filename}", download),
 ])

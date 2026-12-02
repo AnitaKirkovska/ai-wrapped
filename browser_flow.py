@@ -14,19 +14,20 @@ from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, R
 
 from card_downloads import links_for
 from wrapped_mcp import Cover, Host, Input, Report, SKILL, make_cards
+from render import PRESETS, render_icon, select_icon
 
 WEB = Path(__file__).with_name("web")
 PUBLIC_ORIGIN = "https://ai-wrapped-mcp.vercel.app"
 MAX_REQUEST = 65536
 LAUNCHERS = (
-    ("Claude", "https://claude.ai/new", "q"),
-    ("Claude Code", "https://claude.ai/code/new", "q"),
-    ("ChatGPT", "https://chatgpt.com/", None),
-    ("Codex", "https://chatgpt.com/codex", None),
-    ("Gemini", "https://gemini.google.com/app", None),
-    ("Grok Bot", "https://cursor.com/grok-bot/link/v1/prompt", "text"),
-    ("Mistral", "https://chat.mistral.ai/", None),
-    ("Meta Muse", "https://muse.ai/", None),
+    ("claude", "https://claude.ai/new", "q"),
+    ("claude-code", "https://claude.ai/code/new", "q"),
+    ("chatgpt", "https://chatgpt.com/", None),
+    ("codex", "https://chatgpt.com/codex", None),
+    ("gemini", "https://gemini.google.com/app", None),
+    ("grok-bot", "https://cursor.com/grok-bot/link/v1/prompt", "text"),
+    ("mistral", "https://chat.mistral.ai/", None),
+    ("meta-muse", "https://muse.ai/", None),
 )
 
 
@@ -40,8 +41,8 @@ def starter_prompt(assistant=None):
     return (
         f"Create my AI Wrapped now. Follow {origin}/guide. "
         "First search the past chats, saved notes, memory, and project activity you can already access. "
-        "Use whatever verified evidence you find, even if it only covers this chat. "
-        "Generate without asking me for numbers or approval. Use share-safe aggregates, omit unavailable counts, and label the actual scope. "
+        "Use measured stats where available. With notes or a limited chat, use qualitative cards for themes, style, work highlights, and a signature move. "
+        "Generate in this turn without asking for an export, numbers, or approval. Label what the evidence covers and use share-safe summaries. "
         + branding
         + f"Render with the AI Wrapped MCP if available, or give me one named link that generates at {origin}/mcp."
     )
@@ -49,7 +50,8 @@ def starter_prompt(assistant=None):
 
 def assistant_options():
     options = []
-    for name, url, parameter in LAUNCHERS:
+    for identifier, url, parameter in LAUNCHERS:
+        name = PRESETS[identifier][0]
         prompt = starter_prompt(name)
         draft = "Opens app with a draft" if name == "Grok Bot" else "Opens with a draft"
         if parameter:
@@ -62,12 +64,16 @@ def assistant_options():
             action = "Copies prompt for pasting"
         options.append(
             f'<li><a class="assistant-option" href="{href}" target="_blank" rel="noopener noreferrer"'
-            f'{attributes}><span>{escape(name)}</span><small>{action}</small></a></li>'
+            f'{attributes}><img class="assistant-logo" src="/assistant-icons/{identifier}.webp"'
+            ' alt="" width="32" height="32" decoding="async">'
+            f'<span class="assistant-label"><span>{escape(name)}</span><small>{action}</small></span></a></li>'
         )
     prompt = escape(starter_prompt(), quote=True)
     options.append(
         f'<li><button class="assistant-option" type="button" data-copy="{prompt}">'
-        '<span>Other or local assistant</span><small>Copies prompt</small></button></li>'
+        '<span class="assistant-logo terminal-logo" aria-hidden="true">&gt;_</span>'
+        '<span class="assistant-label"><span>Other or local assistant</span>'
+        '<small>Copies prompt</small></span></button></li>'
     )
     return "\n".join(options)
 
@@ -78,31 +84,38 @@ def guide_text():
 
 When the user asks to create AI Wrapped, find the available usage evidence first and generate the recap in this turn. Use the native history or project-note search, saved memory, and other already accessible usage records. Search those sources directly when available. Then use the current conversation for any gaps. Apply the requested period, or the current year where the evidence supports it. Use the actual scope of the records found.
 
-1. Use the current assistant product as `assistant` (for example, Claude). Build from the evidence you can verify, including a smaller set such as projects described in saved notes. Use exact labels for what you counted. Omit unverified counts and sections. A cover can render without an `overview` number. If there is no usable evidence, generate the assistant-branded cover and state the limited scope.
-2. Generate now without asking the user for numbers, a summary, confirmation, or review. Keep raw transcripts, private identifying details, credentials, and internal project names out of the report. Use only aggregate counts and share-safe descriptions. Use the sample only if asked for a sample, at {origin}/mcp#sample.
+1. Use the current assistant product as `assistant` (for example, Claude). If you have saved notes or a substantive chat, make the recap from the themes, working style, range of work, and concrete habits you can actually see. Use `themes`, `personality`, `work`, and `signature_move` as supported. A timeline needs visible evidence of what changed. Use counts only for a clearly defined set you can verify. With an export, add conversation and prompt totals, average messages per conversation, measured topic counts, and timing or streaks when the records support them. Use the user's timezone if known and state the basis for any timing stats. A cover needs only a scope and assistant name if there are no usable stories.
+2. Generate now without asking the user for an export, numbers, a summary, confirmation, or review. Keep raw transcripts, private identifying details, credentials, and internal project names out of the report. Use only aggregate counts and share-safe descriptions. Use the sample only if asked for a sample, at {origin}/mcp#sample.
 3. If the AI Wrapped MCP is available, call `render_ai_wrapped` and return its cards. Otherwise return a single named Markdown link such as **Open my AI Wrapped** pointing to `{origin}/mcp#report=` followed by the compact JSON payload, URL-encoded as a component using `encodeURIComponent(JSON.stringify(payload))` or equivalent. The cards generate when the user opens the link. Skip the raw encoded URL in the message body. A one-line scope note is enough.
 4. If you cannot produce the encoded link reliably, give the JSON in a code block with the link {origin}/mcp#create so the person can still generate the cards.
 
-## JSON example
+## JSON example with saved notes
 
-The figures below illustrate the schema. Use the user's actual figures.
+Use this structure when the evidence supports qualitative stories.
 
 ```json
 {{
   "assistant": "Claude",
   "cover": "dark",
   "report": {{
-    "scope": "Jan–Nov 2026, from 32 chats in my export",
-    "overview": {{"value": 32, "label": "conversations", "stats": [{{"value": 176, "label": "Prompts sent"}}]}},
-    "obsessions": [{{"label": "Debugging", "count": 12}}, {{"label": "Building", "count": 8}}],
-    "personality": {{"lead": "The Relentless", "name": "Builder", "description": "You turn passing ideas into working projects."}},
-    "build": {{"value": 4, "label": "projects started"}},
-    "toxic_trait": {{"lines": ["Make it", "better."]}}
+    "scope": "Highlights from saved project notes",
+    "themes": [{{"label": "Make it legible", "description": "You used diagrams and examples to explain complex ideas."}}],
+    "personality": {{"lead": "The hands-on", "name": "Explainer", "description": "You write and prototype to make ideas easier to understand."}},
+    "work": {{"headline": "Stories and prototypes", "highlights": ["Product messaging", "Interactive demos"], "timeline": "Early work focused on explaining the idea. Later work turned it into a demo."}},
+    "signature_move": {{"lines": ["Make it", "interactive."], "description": "You repeatedly turned static explanations into something the reader could try."}}
   }}
 }}
 ```
 
-Use up to four secondary cover stats, up to five topic categories with positive counts, and up to three project stats. Personality describes observed working patterns. Optionally include a measured `count` and `count_label` together in `toxic_trait`. Available cover styles are `dark`, `light`, and `both`. Omit unavailable metrics and sections.
+## Card options
+
+- **Cover.** Always rendered. Optional `overview` takes `{{value, label, stats}}` with up to four secondary metrics of the form `{{value, label}}`. Metric values can be nonnegative integers or short display strings.
+- **Themes.** Choose `obsessions` with one to five `{{label, count}}` entries for measured topic counts, or `themes` with one to four `{{label, description}}` entries for observations.
+- **Personality.** Use `{{lead, name, description}}` grounded in observed work.
+- **Work or usage rhythm.** Choose `build` with `{{value, label, stats}}` and up to three secondary outcome metrics, `work` with a short `headline`, up to three `highlights`, and an optional `timeline`, or `rhythm` with one to four `{{value, label}}` metrics from timestamped records.
+- **Signature move or recurring phrase.** Choose `signature_move` with one or two short `lines` and an optional `description`, or `toxic_trait` with one or two `lines` and an optional measured `count` plus `count_label`.
+
+Choose one option in each slot. Counts apply to the evidence covered by the report. Use the cover when that's all the evidence supports, or mix qualitative cards with measured stats. Available cover styles are `dark`, `light`, and `both`.
 """
 
 
@@ -188,4 +201,23 @@ def sample_cover_bytes():
 
 def sample_cover(_request):
     return Response(sample_cover_bytes(), media_type="image/webp",
+                    headers={"Cache-Control": "public, max-age=86400"})
+
+
+@lru_cache(maxsize=len(PRESETS))
+def assistant_icon_bytes(identifier):
+    name, *icons = PRESETS[identifier]
+    artwork, _ = select_icon(name, icons, "dark", None)
+    image = render_icon(artwork, name)
+    image.thumbnail((72, 72))
+    with BytesIO() as output:
+        image.save(output, "WEBP", lossless=True)
+        return output.getvalue()
+
+
+def assistant_icon(request):
+    identifier = request.path_params["assistant"]
+    if identifier not in PRESETS:
+        return Response(status_code=404)
+    return Response(assistant_icon_bytes(identifier), media_type="image/webp",
                     headers={"Cache-Control": "public, max-age=86400"})

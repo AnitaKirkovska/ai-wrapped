@@ -13,6 +13,7 @@
     {"source": "/guide", "destination": "/api"},
     {"source": "/render", "destination": "/api"},
     {"source": "/sample-cover.webp", "destination": "/api"},
+    {"source": "/assistant-icons/:path*", "destination": "/api"},
     {"source": "/cards/:path*", "destination": "/api"}
   ]
 }

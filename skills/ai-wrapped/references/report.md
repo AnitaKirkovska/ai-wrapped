@@ -27,18 +27,24 @@ A local icon, configured icon directory, or available vendor asset supplies the 
 
 ## Report input
 
-Use a JSON object. The five sections are optional so partial sources remain usable. The renderer always creates a cover and creates each additional card with an available section. See [example.json](example.json) for a complete sample. Use `"sample": true` for illustrative values, which adds a visible sample-data mark.
+Use a JSON object. The renderer always creates a cover and fills up to four story slots with the available evidence. Each card section is optional. The first listed variant in each slot takes precedence if more than one is supplied. See [example.json](example.json) for a measured sample. Use `"sample": true` for illustrative values, which adds a visible sample-data mark.
 
-| Field | Contents |
-| --- | --- |
-| `scope` | Optional date range and short coverage note. Include it in the reply with the cards. |
-| `overview` | `value` and `label` for the main metric. Optional `stats` with up to four `{value, label}` entries. A cover without this section uses the “Your AI Wrapped” title. |
-| `obsessions` | One to five `{label, count}` categories. Use counts from a defined classified subset and one primary category per item. If you group extra themes, put them under “Other.” The script calculates the chart and percentages. |
-| `personality` | A short `lead`, a highlighted `name`, and a short `description` grounded in the user's working patterns. |
-| `build` | A verified outcome `{value, label}` and optional `stats` with up to three additional verified outcomes. Use language that matches the evidence, such as “projects started” if shipping cannot be confirmed. |
-| `toxic_trait` | One or two `lines` for a recurring phrase or share-safe paraphrase. Include `count` and `count_label` together only when the repetition is measurable. Keep the tone playful. |
+| Slot | Field | Contents |
+| --- | --- | --- |
+| Cover | `scope` | Actual date range where known and a short source note, such as “From saved project notes” or “This conversation only.” Include it with the cards. |
+| Cover | `overview` | `value` and `label` for the main metric. Optional `stats` with up to four `{value, label}` entries. With only scope, the cover uses “Your AI Wrapped.” |
+| Themes | `obsessions` | One to five `{label, count}` categories. Assign one primary category per item in the classified subset. The script calculates the chart and percentages. |
+| Themes | `themes` | One to four `{label, description}` entries about observed themes, with descriptions up to 140 characters. Use these when the evidence is qualitative. |
+| Personality | `personality` | A short `lead`, a highlighted `name`, and a short `description` grounded in the user's working patterns. |
+| Work or usage rhythm | `build` | A verified outcome `{value, label}` and up to three additional outcome metrics in `stats`. Use a label that matches the evidence, such as “projects started.” |
+| Work or usage rhythm | `work` | A short `headline` describing the work mix, up to three `highlights`, and an optional `timeline` for an evidenced change across the period. |
+| Work or usage rhythm | `rhythm` | One to four `{value, label}` timing metrics, such as busiest month, busiest day of the week, daytime or late-night activity, and longest streak. |
+| Habit | `toxic_trait` | One or two `lines` for a recurring phrase or share-safe paraphrase. Include `count` and `count_label` together only when the repetition is measurable. |
+| Habit | `signature_move` | One or two short `lines` and an optional `description` of a specific observed technique or habit. Use the assistant's own words and keep the tone playful. |
 
-Values may be nonnegative integers or display strings such as `"14.2M"`. Omit unavailable metrics. Distinguish zero from missing data. Count conversations, prompts, and days only across the available evidence and selected period. Use the user's timezone when aggregating days. A project outcome needs confirmation from the available source. In a mixed-source report, reconcile duplicates before aggregating.
+Notes may support a qualitative mix of work and a rough timeline. Percentages, rankings, and account-wide activity need records that cover the claim. Use the current conversation when the host has no wider access, and omit stories that lack support.
+
+Use a provided export to compute conversation and prompt totals, average messages per conversation, and measured topic counts within its actual coverage. Use sufficiently complete timestamps for timing and streaks. Use the user's timezone if known, define any time-of-day buckets, and count streaks as consecutive calendar days with observed activity. Values may be nonnegative integers or short display strings such as `"14.2M"`. Omit unavailable metrics. Distinguish zero from missing data and reconcile duplicates in a mixed-source report before aggregating.
 
 In environments that support shell scripts, render locally. If the host can author a report but cannot execute Python, provide the prepared JSON and run the bundle in a local runtime that has Pillow. The renderer itself works from the JSON and local icon assets.
 

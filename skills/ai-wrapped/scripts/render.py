@@ -215,12 +215,13 @@ def divider(draw, y, tint=RULE):
     draw.rectangle((LEFT, y, RIGHT, y + 1), fill=tint)
 
 
-def stat_row(draw, records, y, value_size, label_size, ink, muted):
+def stat_row(draw, records, y, value_size, label_size, ink, muted, gutter=18):
     stride = (RIGHT - LEFT) / len(records)
     for index, (value, label) in enumerate(records):
         x = LEFT + index * stride
-        write(draw, value, x, y, value_size, "pixel", ink, width=stride - 18)
-        write(draw, label, x, y + round(value_size * 0.86), label_size, fill=muted, width=stride - 12)
+        write(draw, value, x, y, value_size, "pixel", ink, width=stride - gutter)
+        write(draw, label, x, y + round(value_size * 0.86), label_size,
+              fill=muted, width=stride - gutter + 6)
 
 
 @lru_cache(maxsize=16)
@@ -275,7 +276,7 @@ def render_icon(path, name):
     return icon
 
 
-def cover(report, theme, name, preset_icons, custom_icon):
+def cover(report, theme, name, preset_icons, custom_icon, scope):
     stem = f"01-the-numbers-{theme}"
     image = load_background(stem)
     icon_path, _ = select_icon(name, preset_icons, theme, custom_icon)
@@ -297,6 +298,13 @@ def cover(report, theme, name, preset_icons, custom_icon):
             stat_row(draw, stats, 1213, 49, 25, ink, muted)
     else:
         write(draw, "Your AI Wrapped", CENTER, 1020, 109, "pixel", ink, align="center")
+        if scope:
+            try:
+                rows, size = wrapped(scope, "regular", 35, 740, 3)
+            except ValueError:
+                rows, size = [], 35  # Long coverage notes still appear in the report metadata.
+            for i, row in enumerate(rows):
+                write(draw, row, CENTER, 1102 + i * 46, size, fill=muted, align="center")
     return stem, image
 
 
@@ -373,6 +381,26 @@ def obsessions(entries):
     return stem, image
 
 
+def themes(entries):
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 4:
+        raise ValueError("themes must contain one to four entries.")
+    image = load_background("02-your-ai-obsessions")
+    draw = ImageDraw.Draw(image)
+    subtitle(draw, "Your recurring themes", "#e3f4c2")
+    for i, entry in enumerate(entries):
+        topic = mapping(entry, f"themes[{i}]")
+        baseline = 323 + i * 237 + (4 - len(entries)) * 71
+        label = text(topic.get("label"), f"themes[{i}].label")
+        write(draw, label, LEFT, baseline, 70, "pixel", "#c8fa54")
+        description = text(topic.get("description"), f"themes[{i}].description")
+        rows, size = wrapped(description, "regular", 37, 824, 3)
+        for j, row in enumerate(rows):
+            write(draw, row, LEFT, baseline + 58 + j * 42, size, fill=GRAY)
+        if i < len(entries) - 1:
+            divider(draw, baseline + 178)
+    return "02-your-recurring-themes", image
+
+
 def personality(data):
     data = mapping(data, "personality")
     stem = "03-your-ai-personality"
@@ -402,6 +430,49 @@ def build(data):
     return stem, image
 
 
+def work(data):
+    data = mapping(data, "work")
+    highlights = data.get("highlights", [])
+    if not isinstance(highlights, list) or len(highlights) > 3:
+        raise ValueError("work.highlights must contain up to three entries.")
+    image = load_background("04-what-you-actually-built")
+    draw = ImageDraw.Draw(image)
+    subtitle(draw, "What you worked on", "#c1f6f7")
+    headline = text(data.get("headline"), "work.headline")
+    rows, size = wrapped(headline, "pixel", 137, 870, 2)
+    for i, row in enumerate(rows):
+        write(draw, row, CENTER, 533 + (i - len(rows) + 1) * (size + 18),
+              size, "pixel", "#5cf1f9", align="center")
+    for i, entry in enumerate(highlights):
+        write(draw, text(entry, f"work.highlights[{i}]"), CENTER, 664 + i * 76,
+              49, align="center", width=820)
+    if "timeline" in data:
+        divider(draw, 934)
+        write(draw, "HOW IT CHANGED", CENTER, 1014, 27, "mono", "#c1f6f7", align="center")
+        timeline = text(data["timeline"], "work.timeline")
+        rows, size = wrapped(timeline, "regular", 38, 800, 3)
+        for i, row in enumerate(rows):
+            write(draw, row, CENTER, 1080 + i * 47, size, fill=GRAY, align="center")
+    return "04-what-you-worked-on", image
+
+
+def rhythm(entries):
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 4:
+        raise ValueError("rhythm must contain one to four metrics.")
+    image = load_background("04-what-you-actually-built")
+    draw = ImageDraw.Draw(image)
+    subtitle(draw, "Your usage rhythm", "#c1f6f7")
+    metrics = [metric_pair(entry, f"rhythm[{i}]") for i, entry in enumerate(entries)]
+    midpoint = (len(entries) + 1) // 2
+    if len(entries) < 3:
+        stat_row(draw, metrics, 701, 139, 44, "#5cf1f9", IVORY, gutter=54)
+    else:
+        stat_row(draw, metrics[:midpoint], 527, 117, 41, "#5cf1f9", IVORY, gutter=54)
+        divider(draw, 742)
+        stat_row(draw, metrics[midpoint:], 949, 117, 41, "#5cf1f9", IVORY, gutter=54)
+    return "04-your-usage-rhythm", image
+
+
 def toxic_trait(data):
     data = mapping(data, "toxic_trait")
     lines = data.get("lines")
@@ -426,6 +497,27 @@ def toxic_trait(data):
     return stem, image
 
 
+def signature_move(data):
+    data = mapping(data, "signature_move")
+    lines = data.get("lines")
+    if not isinstance(lines, list) or not 1 <= len(lines) <= 2:
+        raise ValueError("signature_move.lines must contain one or two short lines.")
+    image = load_background("05-your-ai-toxic-trait")
+    draw = ImageDraw.Draw(image)
+    subtitle(draw, "Your signature move", "#ffdad4")
+    if len(lines) == 2:
+        write(draw, text(lines[0], "signature_move.lines[0]"), CENTER, 516,
+              126, "bold", align="center")
+    write(draw, text(lines[-1], "signature_move.lines"), CENTER,
+          723 if len(lines) == 2 else 627, 142, "pixel", "#ff6d74", align="center")
+    if "description" in data:
+        description = text(data["description"], "signature_move.description")
+        rows, size = wrapped(description, "regular", 43, 740, 3)
+        for i, row in enumerate(rows):
+            write(draw, row, CENTER, 922 + i * 63, size, fill=GRAY, align="center")
+    return "05-your-signature-move", image
+
+
 def make_cards(report, assistant, theme="dark", custom_icon=None, only=None):
     name, preset_icons = identify(assistant, custom_icon)
     report = mapping(report, "report")
@@ -434,16 +526,23 @@ def make_cards(report, assistant, theme="dark", custom_icon=None, only=None):
     scope = text(report["scope"], "scope") if "scope" in report else None
     modes = ("dark", "light") if theme == "both" else (theme,)
     modes = tuple(mode for mode in modes if not only or only == f"01-the-numbers-{mode}")
-    images = [cover(report, mode, name, preset_icons, custom_icon) for mode in modes]
-    sections = (
-        ("obsessions", "02-your-ai-obsessions", obsessions),
-        ("personality", "03-your-ai-personality", personality),
-        ("build", "04-what-you-actually-built", build),
-        ("toxic_trait", "05-your-ai-toxic-trait", toxic_trait),
+    images = [cover(report, mode, name, preset_icons, custom_icon, scope) for mode in modes]
+    slots = (
+        (("obsessions", "02-your-ai-obsessions", obsessions),
+         ("themes", "02-your-recurring-themes", themes)),
+        (("personality", "03-your-ai-personality", personality),),
+        (("build", "04-what-you-actually-built", build),
+         ("work", "04-what-you-worked-on", work),
+         ("rhythm", "04-your-usage-rhythm", rhythm)),
+        (("toxic_trait", "05-your-ai-toxic-trait", toxic_trait),
+         ("signature_move", "05-your-signature-move", signature_move)),
     )
-    for key, stem, render in sections:
-        if key in report and (not only or only == stem):
-            images.append(render(report[key]))
+    for slot in slots:
+        for key, stem, render in slot:
+            if key in report:
+                if not only or only == stem:
+                    images.append(render(report[key]))
+                break
 
     if report.get("sample"):
         for stem, image in images:

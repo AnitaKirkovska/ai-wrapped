@@ -42,12 +42,12 @@
   .button.primary { color:#182110; background:var(--lime); border-color:var(--lime); }
   .button.primary:hover { background:#e0ffa0; }
   .button:disabled { opacity:.62; cursor:wait; }
-  .assistant-picker { width:max-content; margin:auto; position:relative; z-index:2; }
+  .assistant-picker { --picker-gap:10px; width:max-content; margin:auto; position:relative; z-index:2; }
   .assistant-picker summary { width:max-content; gap:18px; cursor:pointer; list-style:none; }
   .assistant-picker summary::-webkit-details-marker { display:none; }
   .assistant-picker summary::after { content:""; width:8px; height:8px; border-right:2px solid; border-bottom:2px solid; transform:translateY(-2px) rotate(45deg); }
   .assistant-picker[open] summary::after { transform:translateY(2px) rotate(225deg); }
-  .assistant-list { position:absolute; bottom:calc(100% + 10px); left:50%; transform:translateX(-50%); width:min(280px,calc(100vw - 36px)); max-height:min(56dvh,434px,var(--picker-room,calc(50dvh - 24px))); overflow:auto; overscroll-behavior:contain; margin:0; padding:5px; list-style:none; border:1px solid var(--border); border-radius:13px; background:#181f17; box-shadow:0 16px 44px #000d; }
+  .assistant-list { position:absolute; top:calc(100% + var(--picker-gap)); left:50%; transform:translateX(-50%); width:min(280px,calc(100vw - 36px)); max-height:min(434px,var(--picker-room,calc(33dvh - 24px))); overflow:auto; overscroll-behavior:contain; margin:0; padding:5px; list-style:none; border:1px solid var(--border); border-radius:13px; background:#181f17; box-shadow:0 16px 44px #000d; }
   .assistant-option { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:9px 12px; color:var(--ink); background:transparent; border:0; border-radius:6px; text-decoration:none; font-size:.95rem; font-weight:700; }
   .assistant-logo { flex:none; display:block; width:32px; height:32px; border-radius:7px; object-fit:contain; }
   .terminal-logo { display:grid; place-items:center; border:1px solid var(--border); color:var(--soft); font:700 .82rem ui-monospace,monospace; }
@@ -125,6 +125,10 @@
   .prompt-dialog::backdrop { background:#080b07c9; }
   .prompt-dialog .button { margin-top:12px; }
   [hidden] { display:none !important; }
+  @media(max-height:440px) {
+    .assistant-option { padding-block:5px; }
+    .assistant-logo { width:26px; height:26px; }
+  }
   @media(max-width:680px) {
     .bow { width:100%; top:calc(50% - clamp(51px,13dvh,100px)); }
     .story-top { min-height:52px; }
@@ -229,6 +233,8 @@
   const creator = byId("create");
   const generate = byId("generate");
   const picker = byId("assistant-picker");
+  const pickerButton = picker.querySelector("summary");
+  const heroLinks = hero.querySelector(".hero-links");
   const results = byId("cards");
   const grid = byId("grid");
   const stats = byId("stats");
@@ -610,14 +616,21 @@
   picker.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && picker.open) {
       picker.open = false;
-      picker.querySelector("summary").focus();
+      pickerButton.focus();
     }
   });
   function fitPicker() {
-    if (picker.open) picker.style.setProperty("--picker-room", (picker.getBoundingClientRect().top - 24) + "px");
+    if (hero.hidden) return;
+    const viewport = window.visualViewport;
+    const viewportBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+    const bottom = Math.min(viewportBottom, heroLinks.getBoundingClientRect().top);
+    const gap = parseFloat(getComputedStyle(picker).getPropertyValue("--picker-gap"));
+    const space = bottom - picker.getBoundingClientRect().bottom - gap - 12;
+    picker.style.setProperty("--picker-room", Math.max(0, space) + "px");
   }
-  picker.addEventListener("toggle", fitPicker);
+  pickerButton.addEventListener("click", fitPicker);
   window.addEventListener("resize", fitPicker);
+  window.visualViewport?.addEventListener("resize", fitPicker);
   document.addEventListener("click", event => {
     if (picker.open && !picker.contains(event.target)) picker.open = false;
   });

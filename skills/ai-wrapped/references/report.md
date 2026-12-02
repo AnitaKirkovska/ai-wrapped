@@ -46,6 +46,8 @@ Notes may support a qualitative mix of work and a rough timeline. Percentages, r
 
 Use a provided export to compute conversation and prompt totals, average messages per conversation, and measured topic counts within its actual coverage. Use sufficiently complete timestamps for timing and streaks. Use the user's timezone if known, define any time-of-day buckets, and count streaks as consecutive calendar days with observed activity. Values may be nonnegative integers or short display strings such as `"14.2M"`. Omit unavailable metrics. Distinguish zero from missing data and reconcile duplicates in a mixed-source report before aggregating.
 
+Each stats card prints one featured value and its label. The topics card shows the leading share. Put the strongest timing value first in `rhythm`. Secondary metrics and topic counts appear in the renderer's `additional_stats` output and in the browser's **More stats** section.
+
 In environments that support shell scripts, render locally. If the host can author a report but cannot execute Python, provide the prepared JSON and run the bundle in a local runtime that has Pillow. The renderer itself works from the JSON and local icon assets.
 
 ## Use on different hosts

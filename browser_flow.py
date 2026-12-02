@@ -119,7 +119,7 @@ Use this structure when the evidence supports qualitative stories.
 - **Work or usage rhythm.** Choose `build` with `{{value, label, stats}}` and up to three secondary outcome metrics, `work` with a short `headline`, up to three `highlights`, and an optional `timeline`, or `rhythm` with one to four `{{value, label}}` metrics from timestamped records.
 - **Signature move or recurring phrase.** Choose `signature_move` with one or two short `lines` and an optional `description`, or `toxic_trait` with one or two `lines` and an optional measured `count` plus `count_label`.
 
-Choose one option in each slot. Use short headlines and labels. Add at most one short phrase of supporting copy where it adds a new detail. Counts apply to the evidence covered by the report. Use the cover when that's all the evidence supports, or mix qualitative cards with measured stats. Available cover styles are `dark`, `light`, and `both`.
+Choose one option in each slot. Each stats card features one value and a short label. Put the strongest timing metric first in `rhythm`. Secondary figures and topic counts appear in the recap details. For qualitative cards, use short headlines and add a brief supporting phrase where it adds a new detail. Counts apply to the evidence covered by the report. Use the cover when that's all the evidence supports, or mix qualitative cards with measured stats. Available cover styles are `dark`, `light`, and `both`.
 """
 
 

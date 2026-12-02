@@ -60,6 +60,11 @@
   .card img { width:100%; height:auto; display:block; border-radius:6px; }
   .card h3 { margin:13px 0; font-size:1rem; }
   .card a { display:inline-block; color:var(--lime); margin-bottom:5px; }
+  .stats { margin-top:21px; color:var(--soft); }
+  .stats summary { cursor:pointer; color:var(--ink); }
+  .stats-list { width:min(100%,42rem); margin-bottom:0; }
+  .stats-list div { display:flex; justify-content:space-between; align-items:baseline; gap:20px; padding:8px 0; border-bottom:1px solid var(--border); }
+  .stats-list dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
   footer { border-top:1px solid var(--border); padding:19px 0 25px; color:var(--soft); font-size:.88rem; }
   .technical { margin:0 0 18px; }
   .technical summary { cursor:pointer; }
@@ -106,6 +111,10 @@
       <h2 id="results-title">Your cards</h2>
       <p id="coverage"></p>
       <div id="grid" class="grid"></div>
+      <details id="stats" class="stats" hidden>
+        <summary>More stats</summary>
+        <dl id="stats-list" class="stats-list"></dl>
+      </details>
     </section>
     <details class="technical">
       <summary>Instructions for AI assistants</summary>
@@ -126,6 +135,8 @@
   const picker = byId("assistant-picker");
   const results = byId("cards");
   const grid = byId("grid");
+  const stats = byId("stats");
+  const statsList = byId("stats-list");
   const titles = {
     "01-the-numbers-dark": "Your AI Wrapped (dark)",
     "01-the-numbers-light": "Your AI Wrapped (light)",
@@ -172,6 +183,18 @@
       card.append(image, name, download);
       grid.append(card);
     }
+    statsList.replaceChildren();
+    for (const item of data.additional_stats ?? []) {
+      const row = document.createElement("div");
+      const label = document.createElement("dt");
+      label.textContent = item.label;
+      const value = document.createElement("dd");
+      value.textContent = item.value;
+      row.append(label, value);
+      statsList.append(row);
+    }
+    stats.open = false;
+    stats.hidden = statsList.childElementCount === 0;
     byId("results-title").textContent = data.sample ? "Sample cards" : "Your cards";
     byId("coverage").textContent = [data.scope, "Downloads are available for one hour."].filter(Boolean).join(" · ");
     results.hidden = false;

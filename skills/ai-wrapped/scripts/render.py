@@ -45,13 +45,6 @@ FRAME_COLORS = {
     "04": "#416768",
     "05": "#724950",
 }
-COLOR_PAIRS = (
-    ("#a2e532", "#d0f958"),
-    ("#21b7f0", "#55e2f8"),
-    ("#f27b35", "#ffad61"),
-    ("#f85279", "#ff8191"),
-    ("#ffd342", "#ffe47b"),
-)
 PRESETS = {
     "codex": ("Codex", "codex-dark.webp", "codex-light.webp"),
     "grok-bot": ("Grok Bot", "grok-bot.webp", "grok-bot.webp"),
@@ -226,13 +219,9 @@ def short_divider(draw, y, tint=RULE):
     draw.line((CENTER - 44, y, CENTER + 44, y), fill=tint, width=2)
 
 
-def stat_row(draw, records, y, value_size, label_size, ink, muted, gutter=18):
-    stride = (RIGHT - LEFT) / len(records)
-    for index, (value, label) in enumerate(records):
-        x = LEFT + index * stride
-        write(draw, value, x, y, value_size, "pixel", ink, width=stride - gutter)
-        write(draw, label, x, y + round(value_size * 0.86), label_size,
-              fill=muted, width=stride - gutter + 6)
+def main_stat(draw, value, label, tint):
+    write(draw, value, CENTER, 743, 560, "pixel", tint, align="center", width=800)
+    write(draw, label, CENTER, 850, 61, align="center", width=860)
 
 
 @lru_cache(maxsize=16)
@@ -293,20 +282,15 @@ def cover(report, theme, name, preset_icons, custom_icon, scope):
     icon_path, _ = select_icon(name, preset_icons, theme, custom_icon)
     icon = render_icon(icon_path, name)
     image.paste(icon, (CENTER - icon.width // 2, 496 - icon.height // 2), icon)
-    ink, muted, rule = (
-        ("#17151c", "#4e4a55", "#e7e5eb") if theme == "light"
-        else ("#f8f6ff", "#c5c0d0", "#423c53")
+    ink, muted = (
+        ("#17151c", "#4e4a55") if theme == "light"
+        else ("#f8f6ff", "#c5c0d0")
     )
     draw = ImageDraw.Draw(image)
     if "overview" in report:
-        overview = report["overview"]
-        value, label = metric_pair(overview, "overview")
-        write(draw, value, CENTER, 992, 171, "pixel", ink, align="center")
-        write(draw, label, CENTER, 1068, 44, fill=ink, align="center")
-        stats = supporting(overview, 4, "overview")
-        if stats:
-            divider(draw, 1131, rule)
-            stat_row(draw, stats, 1213, 49, 25, ink, muted)
+        value, label = metric_pair(report["overview"], "overview")
+        write(draw, value, CENTER, 1011, 196, "pixel", ink, align="center")
+        write(draw, label, CENTER, 1098, 48, fill=ink, align="center")
     else:
         write(draw, "Your AI Wrapped", CENTER, 1020, 109, "pixel", ink, align="center")
         if scope:
@@ -335,13 +319,14 @@ def hex_rgb(value):
     return bytes.fromhex(value.removeprefix("#"))
 
 
-def bar(image, values):
-    # Size each segment from the same integer counts used for the labels.
+def bar(image, leading_count, total):
+    # The bright segment matches the share featured above it.
     w, h = RIGHT - LEFT, 92
-    total = sum(values)
-    endpoints = [0] + [round(w * sum(values[:i]) / total) for i in range(1, len(values)+1)]
-    segments = [(x, end, hex_rgb(a), hex_rgb(b)) for (x, end), (a, b)
-                in zip(zip(endpoints, endpoints[1:]), COLOR_PAIRS)]
+    split = round(w * leading_count / total)
+    segments = (
+        (0, split, hex_rgb("#a2e532"), hex_rgb("#d0f958")),
+        (split, w, hex_rgb("#374e29"), hex_rgb("#3d5530")),
+    )
     texture = Random(112)
     pixels = bytearray()
     for y in range(h):
@@ -353,15 +338,14 @@ def bar(image, values):
                               for a, b in zip(start, end))
     chart = Image.frombytes("RGB", (w, h), bytes(pixels))
     outline = ImageDraw.Draw(chart)
-    for x in endpoints[1:-1]:
-        if 0 < x < w-1:
-            outline.rectangle((x-1, 0, x, h), fill="#1b2812")
+    if 0 < split < w - 1:
+        outline.rectangle((split - 1, 0, split, h), fill="#1b2812")
     mask = Image.new("L", (w, h))
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, w-1, h-1), radius=15, fill=255)
-    image.paste(chart, (LEFT, 640), mask)
+    image.paste(chart, (LEFT, 962), mask)
 
 
-def obsessions(entries):
+def topic_counts(entries):
     if not isinstance(entries, list) or not 1 <= len(entries) <= 5:
         raise ValueError("obsessions must contain one to five categories.")
     topics = []
@@ -372,25 +356,18 @@ def obsessions(entries):
             raise ValueError(f"obsessions[{index}].count must be a positive integer.")
         topics.append((text(topic.get("label"), f"obsessions[{index}].label"), count))
     topics.sort(key=lambda item: item[1], reverse=True)
+    return topics
+
+
+def obsessions(entries):
+    topics = topic_counts(entries)
     counts = [count for _, count in topics]
-    shares = round_shares(counts)
     stem = "02-your-ai-obsessions"
     image = load_background(stem)
     draw = ImageDraw.Draw(image)
     subtitle(draw, "Your AI obsessions", "#e3f4c2")
-    rows, size = wrapped(topics[0][0], "bold", 131, 518, 2)
-    first_baseline = 543 - 138 * (len(rows) - 1)
-    for index, row in enumerate(rows):
-        write(draw, row, LEFT, first_baseline + 138*index, size, "bold", width=518)
-    write(draw, f"{shares[0]}%", RIGHT, 541, 181, "pixel", "#c8fa54", align="right", width=380)
-    bar(image, counts)
-    for index, ((label, _), share) in enumerate(zip(topics[1:], shares[1:])):
-        baseline = 844 + index * 106
-        draw.ellipse((LEFT, baseline-23, LEFT+18, baseline-5), fill=COLOR_PAIRS[index+1][0])
-        write(draw, label, 124, baseline, 37, width=710)
-        write(draw, f"{share}%", RIGHT, baseline, 41, align="right", width=148)
-        if index < len(topics) - 2:
-            divider(draw, baseline + 36)
+    main_stat(draw, f"{round_shares(counts)[0]}%", topics[0][0], "#c8fa54")
+    bar(image, counts[0], sum(counts))
     return stem, image
 
 
@@ -440,12 +417,7 @@ def build(data):
     image = load_background(stem)
     draw = ImageDraw.Draw(image)
     subtitle(draw, "What you actually built", "#c1f6f7")
-    write(draw, value, CENTER, 743, 560, "pixel", "#5cf1f9", align="center", width=800)
-    write(draw, label, CENTER, 850, 61, align="center")
-    stats = supporting(data, 3, "build")
-    if stats:
-        divider(draw, 1015)
-        stat_row(draw, stats, 1144, 71, 33, IVORY, "#bcdadd")
+    main_stat(draw, value, label, "#5cf1f9")
     return stem, image
 
 
@@ -474,20 +446,18 @@ def work(data):
     return "04-what-you-worked-on", image
 
 
-def rhythm(entries):
+def rhythm_metrics(entries):
     if not isinstance(entries, list) or not 1 <= len(entries) <= 4:
         raise ValueError("rhythm must contain one to four metrics.")
+    return [metric_pair(entry, f"rhythm[{i}]") for i, entry in enumerate(entries)]
+
+
+def rhythm(entries):
+    value, label = rhythm_metrics(entries)[0]
     image = load_background("04-what-you-actually-built")
     draw = ImageDraw.Draw(image)
     subtitle(draw, "Your usage rhythm", "#c1f6f7")
-    metrics = [metric_pair(entry, f"rhythm[{i}]") for i, entry in enumerate(entries)]
-    midpoint = (len(entries) + 1) // 2
-    if len(entries) < 3:
-        stat_row(draw, metrics, 701, 139, 44, "#5cf1f9", IVORY, gutter=54)
-    else:
-        stat_row(draw, metrics[:midpoint], 527, 117, 41, "#5cf1f9", IVORY, gutter=54)
-        divider(draw, 742)
-        stat_row(draw, metrics[midpoint:], 949, 117, 41, "#5cf1f9", IVORY, gutter=54)
+    main_stat(draw, value, label, "#5cf1f9")
     return "04-your-usage-rhythm", image
 
 
@@ -503,15 +473,18 @@ def toxic_trait(data):
     image = load_background(stem)
     draw = ImageDraw.Draw(image)
     subtitle(draw, "Your AI toxic trait", "#ffdad4")
-    if len(quote) == 2:
-        write(draw, quote[0], CENTER, 518, 182, "bold", align="center")
-    write(draw, quote[-1], CENTER, 733 if len(quote) == 2 else 630, 174, "pixel", "#ff6d74", align="center")
     if "count" in data or "count_label" in data:
-        divider(draw, 978)
         value = metric(data.get("count"), "toxic_trait.count")
         label = text(data.get("count_label"), "toxic_trait.count_label")
-        write(draw, value, 150, 1148, 107, "pixel", width=212)
-        write(draw, label, 379, 1144, 43, fill="#ffd8d5", width=617)
+        main_stat(draw, value, label, "#ff6d74")
+        short_divider(draw, 937, "#a66a71")
+        for i, line in enumerate(quote):
+            write(draw, line, CENTER, 1022 + i * 58, 46, align="center", width=824)
+    else:
+        if len(quote) == 2:
+            write(draw, quote[0], CENTER, 518, 182, "bold", align="center")
+        write(draw, quote[-1], CENTER, 733 if len(quote) == 2 else 630,
+              174, "pixel", "#ff6d74", align="center")
     return stem, image
 
 
@@ -535,6 +508,20 @@ def signature_move(data):
         for i, row in enumerate(rows):
             write(draw, row, CENTER, 922 + i * 63, size, fill=GRAY, align="center")
     return "05-your-signature-move", image
+
+
+def additional_stats(report):
+    metrics = []
+    if "overview" in report:
+        metrics.extend(supporting(report["overview"], 4, "overview"))
+    if "obsessions" in report:
+        metrics.extend((metric(count, "topic count"), label)
+                       for label, count in topic_counts(report["obsessions"]))
+    if "build" in report:
+        metrics.extend(supporting(report["build"], 3, "build"))
+    elif "rhythm" in report:
+        metrics.extend(rhythm_metrics(report["rhythm"])[1:])
+    return [{"value": value, "label": label} for value, label in metrics]
 
 
 def make_cards(report, assistant, theme="dark", custom_icon=None, only=None):
@@ -574,7 +561,10 @@ def make_cards(report, assistant, theme="dark", custom_icon=None, only=None):
 
     icon_sources = {mode: select_icon(name, preset_icons, mode, custom_icon)[1] for mode in modes}
     icon_source = next(iter(icon_sources.values())) if len(set(icon_sources.values())) == 1 else icon_sources
-    return images, {"assistant": name, "icon_source": icon_source, "scope": scope}
+    metadata = {"assistant": name, "icon_source": icon_source, "scope": scope}
+    if not only and (stats := additional_stats(report)):
+        metadata["additional_stats"] = stats
+    return images, metadata
 
 
 def run(args):

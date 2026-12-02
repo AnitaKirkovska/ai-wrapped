@@ -26,7 +26,7 @@ GUIDE = """When the user asks for an AI Wrapped, run this workflow:
 2. If the user asks to try the connector or see a sample, call preview_ai_wrapped immediately. It uses visibly marked sample data.
 3. Search past chats, saved notes, memory, project activity, and supplied exports that are already accessible. Use the current conversation when there is no usable history. Label the actual scope. Track what you can verify from those records.
 4. Use measured stats when the records support them. With notes or a limited chat, use qualitative cards for recurring themes, personality, work highlights and evidence-backed shifts over time, and a signature move. Mix the options as the evidence warrants. Leave unavailable sections out and generate an assistant-branded cover if no usable story is visible. Keep percentages, account-wide totals, and precise dates for records that support them. Send share-safe summaries and aggregates only.
-5. Use short card headlines and labels. Keep supporting copy to one short line where it adds a new detail. Call render_ai_wrapped in this turn without asking for an export, numbers, confirmation, or review. Show the cards and their PNG download links when provided. Include a short scope note.
+5. Choose one featured value per stats card and give it a short label. Put the most telling value first in rhythm. Secondary figures appear in the recap details. Keep supporting copy to one short line where it adds a new detail. Call render_ai_wrapped in this turn without asking for an export, numbers, confirmation, or review. Show the cards and their PNG download links when provided. Include a short scope note.
 """
 
 server = MCPServer(
@@ -101,7 +101,7 @@ class Report(Input):
     personality: Personality | None = None
     build: Build | None = Field(default=None, description="Measured output. Choose one of build, work, or rhythm.")
     work: Work | None = Field(default=None, description="Observed work mix, highlights, and optional timeline.")
-    rhythm: list[Metric] | None = Field(default=None, min_length=1, max_length=4, description="Measured usage timing, such as busiest month, day of week, time of day, or longest streak.")
+    rhythm: list[Metric] | None = Field(default=None, min_length=1, max_length=4, description="Measured usage timing. Put the featured value first and any other metrics in the entries that follow.")
     toxic_trait: Habit | None = Field(default=None, description="An observed recurring phrase. Use this or signature_move.")
     signature_move: SignatureMove | None = Field(default=None, description="A concrete observed working habit or technique, in your own words.")
 

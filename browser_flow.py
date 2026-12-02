@@ -18,31 +18,70 @@ from wrapped_mcp import Cover, Host, Input, Report, SKILL, make_cards
 WEB = Path(__file__).with_name("web")
 PUBLIC_ORIGIN = "https://ai-wrapped-mcp.vercel.app"
 MAX_REQUEST = 65536
+LAUNCHERS = (
+    ("Claude", "https://claude.ai/new", "q"),
+    ("Claude Code", "https://claude.ai/code/new", "q"),
+    ("ChatGPT", "https://chatgpt.com/", None),
+    ("Codex", "https://chatgpt.com/codex", None),
+    ("Gemini", "https://gemini.google.com/app", None),
+    ("Grok Bot", "https://cursor.com/grok-bot/link/v1/prompt", "text"),
+    ("Mistral", "https://chat.mistral.ai/", None),
+    ("Meta Muse", "https://muse.ai/", None),
+)
 
 
 def public_origin():
     return os.environ.get("AI_WRAPPED_PUBLIC_URL", PUBLIC_ORIGIN).rstrip("/")
 
 
-def starter_prompt():
+def starter_prompt(assistant=None):
+    origin = public_origin()
+    branding = f"Use {assistant} as the assistant name on the cover. " if assistant else ""
     return (
-        "Create my AI Wrapped using " + public_origin() + "/mcp. "
-        "Read the guide at " + public_origin() + "/guide. "
-        "Use only aggregate usage I can share. Ask me for a short summary if needed. "
-        "Give me the prefilled browser link to review my report and generate the cards."
+        f"Create my AI Wrapped now. Follow {origin}/guide. "
+        "First search the past chats, saved notes, memory, and project activity you can already access. "
+        "Use whatever verified evidence you find, even if it only covers this chat. "
+        "Generate without asking me for numbers or approval. Use share-safe aggregates, omit unavailable counts, and label the actual scope. "
+        + branding
+        + f"Render with the AI Wrapped MCP if available, or give me one named link that generates at {origin}/mcp."
     )
+
+
+def assistant_options():
+    options = []
+    for name, url, parameter in LAUNCHERS:
+        prompt = starter_prompt(name)
+        draft = "Opens app with a draft" if name == "Grok Bot" else "Opens with a draft"
+        if parameter:
+            href = escape(f"{url}?{parameter}={quote(prompt, safe='')}", quote=True)
+            attributes = ""
+            action = draft
+        else:
+            href = escape(url, quote=True)
+            attributes = f' data-copy="{escape(prompt, quote=True)}"'
+            action = "Copies prompt for pasting"
+        options.append(
+            f'<li><a class="assistant-option" href="{href}" target="_blank" rel="noopener noreferrer"'
+            f'{attributes}><span>{escape(name)}</span><small>{action}</small></a></li>'
+        )
+    prompt = escape(starter_prompt(), quote=True)
+    options.append(
+        f'<li><button class="assistant-option" type="button" data-copy="{prompt}">'
+        '<span>Other or local assistant</span><small>Copies prompt</small></button></li>'
+    )
+    return "\n".join(options)
 
 
 def guide_text():
     origin = public_origin()
     return f"""# AI Wrapped without a connector
 
-When the user asks to create AI Wrapped with this link, prepare a share-safe recap and turn it into a prefilled browser link. The browser runs the renderer after the user reviews the report and chooses Generate cards.
+When the user asks to create AI Wrapped, find the available usage evidence first and generate the recap in this turn. Use the native history or project-note search, saved memory, and other already accessible usage records. Search those sources directly when available. Then use the current conversation for any gaps. Apply the requested period, or the current year where the evidence supports it. Use the actual scope of the records found.
 
-1. Use the name of this assistant product as `assistant` (for example, Claude). Use the requested date range and only evidence available in the conversation, a permitted usage source, or information supplied by the user. Ask for a short usage summary when needed. A single verified count is enough to generate a cover. For a sample requested by the user, link to {origin}/mcp#sample.
-2. Build a JSON object like the example below. Include only sections you can support. Use aggregate numbers and share-safe summaries. Keep raw prompts, private identifying details, credentials, and internal project names out of the report.
-3. If you can reliably URL-encode UTF-8, give the user a clickable link made from `{origin}/mcp#report=` followed by the compact JSON object encoded as a URL component. In JavaScript use `encodeURIComponent(JSON.stringify(payload))`. Include the reminder “Review the report and click Generate cards.” The link includes the report in its fragment. It should be kept private if it contains personal data.
-4. If you cannot generate the encoded link, return the JSON in a code block and link to {origin}/mcp#create so the user can paste it. Skip this fallback if you provided the prefilled link.
+1. Use the current assistant product as `assistant` (for example, Claude). Build from the evidence you can verify, including a smaller set such as projects described in saved notes. Use exact labels for what you counted. Omit unverified counts and sections. A cover can render without an `overview` number. If there is no usable evidence, generate the assistant-branded cover and state the limited scope.
+2. Generate now without asking the user for numbers, a summary, confirmation, or review. Keep raw transcripts, private identifying details, credentials, and internal project names out of the report. Use only aggregate counts and share-safe descriptions. Use the sample only if asked for a sample, at {origin}/mcp#sample.
+3. If the AI Wrapped MCP is available, call `render_ai_wrapped` and return its cards. Otherwise return a single named Markdown link such as **Open my AI Wrapped** pointing to `{origin}/mcp#report=` followed by the compact JSON payload, URL-encoded as a component using `encodeURIComponent(JSON.stringify(payload))` or equivalent. The cards generate when the user opens the link. Skip the raw encoded URL in the message body. A one-line scope note is enough.
+4. If you cannot produce the encoded link reliably, give the JSON in a code block with the link {origin}/mcp#create so the person can still generate the cards.
 
 ## JSON example
 
@@ -80,7 +119,7 @@ async def landing(request):
         return await guide(request)
     prompt = starter_prompt()
     html = (WEB / "start.html").read_text(encoding="utf-8")
-    html = html.replace("{{desktop_url}}", "claude://claude.ai/new?q=" + quote(prompt, safe=""))
+    html = html.replace("{{assistant_options}}", assistant_options())
     html = html.replace("{{starter_prompt}}", escape(prompt))
     html = html.replace("{{guide}}", escape(guide_text()))
     return HTMLResponse(html, headers={

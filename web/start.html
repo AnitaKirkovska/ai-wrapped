@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Turn the time you spent with AI into a five-card recap. Start in Claude, review your report, and download your cards.">
+<meta name="description" content="Turn the time you spent with AI into a five-card recap. Choose an assistant and download your cards.">
 <meta name="theme-color" content="#101411">
 <title>Make your AI Wrapped</title>
 <style>
@@ -26,13 +26,21 @@
   h2 { margin:0 0 14px; font-size:clamp(1.8rem,4vw,3rem); letter-spacing:-.055em; }
   p { margin:0 0 20px; color:var(--soft); line-height:1.55; }
   .lede { max-width:510px; font-size:clamp(1rem,2vw,1.23rem); }
-  .actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
   .button { background:var(--surface); color:var(--ink); border:1px solid var(--border); border-radius:9px; padding:13px 17px; text-decoration:none; font-weight:700; display:inline-flex; align-items:center; justify-content:center; min-height:48px; }
   .button:hover { border-color:var(--lime); }
   .button.primary { color:#182110; background:var(--lime); border-color:var(--lime); }
   .button.primary:hover { background:#e0ffa0; }
   .button:disabled { opacity:.62; cursor:wait; }
-  .low-links { display:flex; flex-wrap:wrap; gap:9px 19px; margin:17px 0 0; color:var(--soft); font-size:.91rem; }
+  .assistant-picker { width:min(100%,390px); position:relative; z-index:2; }
+  .assistant-picker summary { width:max-content; gap:18px; cursor:pointer; list-style:none; }
+  .assistant-picker summary::-webkit-details-marker { display:none; }
+  .assistant-picker summary::after { content:""; width:8px; height:8px; border-right:2px solid; border-bottom:2px solid; transform:translateY(-2px) rotate(45deg); }
+  .assistant-picker[open] summary::after { transform:translateY(2px) rotate(225deg); }
+  .assistant-list { position:absolute; width:100%; max-height:min(57vh,360px); overflow:auto; margin:9px 0 0; padding:5px; list-style:none; border:1px solid var(--border); border-radius:11px; background:var(--surface); box-shadow:0 16px 44px #0008; }
+  .assistant-option { display:flex; gap:3px; flex-direction:column; width:100%; text-align:left; padding:9px 12px; color:var(--ink); background:transparent; border:0; border-radius:6px; text-decoration:none; font-size:.95rem; font-weight:700; }
+  .assistant-option small { color:var(--soft); font-size:.76rem; font-weight:400; }
+  .assistant-option:hover, .assistant-option:focus-visible { background:#263222; }
+  .assistant-option:focus-visible { outline-offset:-3px; }
   .hero-cover { border-radius:12px; width:min(100%,330px); position:relative; justify-self:center; }
   .hero-cover::before { position:absolute; inset:10% -9% -6% 9%; content:""; background:linear-gradient(135deg,#3c5231,#25205c); opacity:.55; border-radius:20px; filter:blur(16px); }
   .hero-cover img { position:relative; display:block; width:100%; height:auto; border-radius:11px; box-shadow:0 16px 55px #0007; border:1px solid #4b4754; }
@@ -65,16 +73,13 @@
     <section class="hero" aria-labelledby="title">
       <div>
         <h1 id="title">Your AI<br><span>Wrapped.</span></h1>
-        <p class="lede">Make a five-card recap with your assistant’s icon on the cover. Start in Claude, then review your report and download the cards here.</p>
-        <div class="actions">
-          <a class="button primary" href="{{desktop_url}}">Open in Claude Desktop</a>
-          <button class="button" id="copy" type="button">Copy prompt</button>
-        </div>
-        <div class="low-links">
-          <a href="https://claude.ai/new" target="_blank" rel="noreferrer">Open Claude on the web</a>
-          <a id="sample" href="#sample">Try the sample</a>
-          <a href="#create">Paste a report</a>
-        </div>
+        <p class="lede">Make a five-card recap with your assistant’s icon on the cover. Choose your assistant to start.</p>
+        <details class="assistant-picker" id="assistant-picker">
+          <summary class="button primary">Choose your assistant</summary>
+          <ul class="assistant-list" aria-label="Assistants">
+            {{assistant_options}}
+          </ul>
+        </details>
         <textarea id="starter" readonly aria-label="Starter prompt" hidden>{{starter_prompt}}</textarea>
         <p class="notice" id="status" role="status"></p>
       </div>
@@ -83,8 +88,8 @@
       </div>
     </section>
 
-    <details id="create" class="create">
-      <summary>Review your report</summary>
+    <details id="create" class="create" hidden>
+      <summary>Report JSON</summary>
       <p>Paste the JSON your assistant creates. Include only details you’re comfortable using in your cards.</p>
       <form id="report-form">
         <label for="report">Report JSON</label>
@@ -115,7 +120,7 @@
   const report = byId("report");
   const creator = byId("create");
   const generate = byId("generate");
-  const sample = byId("sample");
+  const picker = byId("assistant-picker");
   const results = byId("cards");
   const grid = byId("grid");
   const titles = ["Your year in numbers", "Your AI obsessions", "Your AI personality", "What you actually built", "Your AI toxic trait"];
@@ -162,11 +167,10 @@
     results.scrollIntoView({ block: "start" });
   }
 
-  async function render(payload, notice) {
+  async function render(payload, notice, showReportOnError = false) {
     if (pending) return;
     pending = true;
     generate.disabled = true;
-    sample.setAttribute("aria-disabled", "true");
     notify(notice, "Generating cards…");
     try {
       const response = await fetch("/render", {
@@ -178,28 +182,44 @@
       notify(notice, "Cards ready.");
     } catch (error) {
       notify(notice, error.message || "Could not generate the cards. Try again.", true);
+      if (showReportOnError) openReport();
     } finally {
       generate.disabled = false;
-      sample.removeAttribute("aria-disabled");
       pending = false;
     }
   }
 
-  byId("copy").addEventListener("click", async () => {
+  async function copyPrompt(prompt, opensAssistant) {
+    starter.value = prompt;
     try {
-      await navigator.clipboard.writeText(starter.value);
-      notify(status, "Prompt copied.");
+      await navigator.clipboard.writeText(prompt);
+      notify(status, opensAssistant ? "Prompt copied. Paste it in the assistant’s chat." : "Prompt copied.");
     } catch {
       starter.hidden = false;
       starter.select();
-      notify(status, "Select and copy the prompt above.");
+      notify(status, "Copy the prompt above and paste it in your assistant.");
+    }
+  }
+
+  picker.addEventListener("click", (event) => {
+    const option = event.target.closest(".assistant-option");
+    if (!option) return;
+    picker.open = false;
+    if (option.dataset.copy) copyPrompt(option.dataset.copy, option.tagName === "A");
+  });
+
+  picker.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && picker.open) {
+      picker.open = false;
+      picker.querySelector("summary").focus();
     }
   });
 
-  function sampleCards() {
-    render({ assistant: "Claude", sample: true }, status);
+  function openReport() {
+    creator.hidden = false;
+    creator.open = true;
+    creator.scrollIntoView();
   }
-  sample.addEventListener("click", (event) => { event.preventDefault(); sampleCards(); });
 
   byId("report-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -214,19 +234,24 @@
   });
 
   function loadFragment() {
-    if (location.hash === "#sample") { sampleCards(); return; }
-    if (location.hash === "#create") { creator.open = true; return; }
+    if (location.hash === "#create") { openReport(); return; }
+    creator.hidden = true;
+    creator.open = false;
+    if (location.hash === "#sample") { render({ assistant: "Claude", sample: true }, status); return; }
     if (!location.hash.startsWith("#report=")) return;
-    creator.open = true;
     try {
       const encoded = new URLSearchParams(location.hash.slice(1)).get("report");
-      report.value = JSON.stringify(JSON.parse(encoded), null, 2);
-      notify(reportStatus, "Report loaded. Review it, then generate your cards.");
+      const payload = JSON.parse(encoded);
+      if (!payload || typeof payload !== "object" || !payload.report || !payload.assistant) {
+        throw new Error("Incomplete report");
+      }
+      report.value = JSON.stringify(payload, null, 2);
+      history.replaceState(null, "", location.pathname);
+      render(payload, status, true);
     } catch {
       notify(reportStatus, "This report link could not be read. Paste the JSON from your assistant.", true);
+      openReport();
     }
-    history.replaceState(null, "", location.pathname + "#create");
-    creator.scrollIntoView();
   }
 
   window.addEventListener("hashchange", loadFragment);

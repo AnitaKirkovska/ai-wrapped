@@ -22,10 +22,10 @@ sys.path.insert(0, str(SKILL / "scripts"))
 from render import make_cards
 
 GUIDE = """When the user asks for an AI Wrapped, run this workflow:
-1. Identify the assistant product hosting this chat and pass its name (for example Claude, Claude Code, Codex, Grok Bot, Gemini, Mistral, or Meta Muse). Use the active product, even if it runs a different underlying model. Ask for the name if unclear. A custom local assistant can use its name and initials.
+1. Identify the assistant product hosting this chat and pass its name (for example Claude, Claude Code, Codex, Grok Bot, Gemini, Mistral, or Meta Muse). Use the active product, even if it runs a different underlying model. A custom local assistant can use its name and initials.
 2. If the user asks to try the connector or see a sample, call preview_ai_wrapped immediately. It uses visibly marked sample data.
-3. For a real recap, gather only the usage figures, dates, and working patterns the user supplies or the assistant can legitimately access. Ask for an export or a summary if you have no usable evidence. Count only the accessible period and never invent metrics or projects shipped. Keep raw transcripts, credentials, and private identifying details out of tool calls. Use aggregate figures and share-safe summaries only.
-4. Build the report with the available sections and call render_ai_wrapped. Include the actual date range or coverage in scope. Show the individual cards and their PNG download links when provided. Note any missing sections. The renderer applies the approved design and the host icon.
+3. Search already accessible past chats, saved notes, memory, and project activity before relying on the current conversation. Use the best available verified subset and label what it covers. Omit unverified counts and sections. A cover can render with only a scope and the assistant name. Keep raw transcripts, credentials, and private identifying details out of tool calls. Use aggregate figures and share-safe summaries only.
+4. Build the report with the available sections and call render_ai_wrapped in this turn without asking for data, confirmation, or review. Show the individual cards and their PNG download links when provided. Include a short scope note.
 """
 
 server = MCPServer(

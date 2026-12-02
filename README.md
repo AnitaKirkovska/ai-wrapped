@@ -4,7 +4,7 @@ Turn your AI usage into a five-card recap. The cover takes the icon of the assis
 
 ## Start with one link
 
-Open [AI Wrapped](https://ai-wrapped-mcp.vercel.app/mcp) to start a chat in Claude Desktop, copy a prompt for the web, or try the sample. You can also paste the same URL into your assistant and ask, “Create my AI Wrapped with this link.” The [public guide](https://ai-wrapped-mcp.vercel.app/guide) shows the assistant how to prepare a share-safe report. Review that report on the page and generate the cards.
+Open [AI Wrapped](https://ai-wrapped-mcp.vercel.app/mcp) and choose your assistant. Supported draft links prefill the prompt. The other options open their assistant and copy the prompt for pasting. You can also paste the same URL into your assistant and ask, “Create my AI Wrapped with this link.” The [public guide](https://ai-wrapped-mcp.vercel.app/guide) tells the assistant to search its available history or notes and generate using the evidence it finds. Opening the report link generates the cards.
 
 ## Add the optional MCP connector
 

@@ -32,6 +32,10 @@
       {"value": 17, "label": "New skills explored"}
     ]
   },
+  "moments": [
+    {"when": "Early in the year", "title": "A sketch turned into something clickable", "detail": "A rough layout became a prototype people could try and give feedback on."},
+    {"when": "Later in the year", "title": "The demo became the documentation", "detail": "An interactive walkthrough replaced a long setup guide."}
+  ],
   "toxic_trait": {
     "lines": ["Make it", "better."],
     "count": 342,

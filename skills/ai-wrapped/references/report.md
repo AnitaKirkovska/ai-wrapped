@@ -48,6 +48,8 @@ Use a provided export to compute conversation and prompt totals, average message
 
 Each stats card prints one featured value and its label. The topics card shows the leading share. Put the strongest timing value first in `rhythm`. Secondary metrics and topic counts appear in the renderer's `additional_stats` output and in the browser's **More stats** section.
 
+The browser story can include up to three `moments` entries with `title`, `detail`, and an optional `when`. Choose specific, share-safe events or before-and-after moments from the actual evidence. The PNGs retain their existing five story slots.
+
 In environments that support shell scripts, render locally. If the host can author a report but cannot execute Python, provide the prepared JSON and run the bundle in a local runtime that has Pillow. The renderer itself works from the JSON and local icon assets.
 
 ## Use on different hosts

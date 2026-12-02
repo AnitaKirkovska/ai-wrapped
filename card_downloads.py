@@ -2,6 +2,7 @@
 
 import json
 import os
+from urllib.parse import quote
 import zlib
 
 from cryptography.fernet import Fernet, InvalidToken
@@ -14,10 +15,27 @@ def cipher():
     return Fernet(key.encode("ascii")) if key else None
 
 
+def public_base_url():
+    host = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
+    return os.environ.get("AI_WRAPPED_PUBLIC_URL") or (f"https://{host}" if host else None)
+
+
+def story_url(report, assistant, cover):
+    base_url = public_base_url()
+    if not base_url:
+        return None
+    payload = {"assistant": assistant, "cover": cover}
+    if report.get("sample"):
+        payload["sample"] = True
+    else:
+        payload["report"] = report
+    compact = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+    return f"{base_url.rstrip('/')}/mcp#report={quote(compact, safe='')}"
+
+
 def links_for(report, assistant, cover, names):
     codec = cipher()
-    host = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
-    base_url = os.environ.get("AI_WRAPPED_PUBLIC_URL") or (f"https://{host}" if host else None)
+    base_url = public_base_url()
     if not codec or not base_url:
         return None
     body = json.dumps([report, assistant, cover], separators=(",", ":"), ensure_ascii=False)

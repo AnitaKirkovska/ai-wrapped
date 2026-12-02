@@ -12,7 +12,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ImageContent, TextContent, ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
 
-from card_downloads import links_for
+from card_downloads import links_for, story_url
 
 ROOT = Path(__file__).resolve().parent
 SKILL = ROOT / "skills" / "ai-wrapped"
@@ -25,8 +25,8 @@ GUIDE = """When the user asks for an AI Wrapped, run this workflow:
 1. Identify the assistant product hosting this chat and pass its name (for example Claude, Claude Code, Codex, Grok Bot, Gemini, Mistral, or Meta Muse). Use the active product, even if it runs a different underlying model. A custom local assistant can use its name and initials.
 2. If the user asks to try the connector or see a sample, call preview_ai_wrapped immediately. It uses visibly marked sample data.
 3. Search past chats, saved notes, memory, project activity, and supplied exports that are already accessible. Use the current conversation when there is no usable history. Label the actual scope. Track what you can verify from those records.
-4. Use measured stats when the records support them. With notes or a limited chat, use qualitative cards for recurring themes, personality, work highlights and evidence-backed shifts over time, and a signature move. Mix the options as the evidence warrants. Leave unavailable sections out and generate an assistant-branded cover if no usable story is visible. Keep percentages, account-wide totals, and precise dates for records that support them. Send share-safe summaries and aggregates only.
-5. Choose one featured value per stats card and give it a short label. Put the most telling value first in rhythm. Secondary figures appear in the recap details. Keep supporting copy to one short line where it adds a new detail. Call render_ai_wrapped in this turn without asking for an export, numbers, confirmation, or review. Show the cards and their PNG download links when provided. Include a short scope note.
+4. Use measured stats when the records support them. With notes or a limited chat, use qualitative cards for recurring themes, personality, work highlights and evidence-backed shifts over time, and a signature move. Include a few concrete, share-safe milestones or surprises in moments if supported. Leave unavailable sections out and generate an assistant-branded cover if no usable story is visible. Keep percentages, account-wide totals, and precise dates for records that support them. Send share-safe summaries and aggregates only.
+5. Choose one featured value per stats card and give it a short label. Put the most telling value first in rhythm. Secondary figures appear in the recap details. Keep supporting copy to one short line where it adds a new detail. Call render_ai_wrapped in this turn without asking for an export, numbers, confirmation, or review. Offer the story_url as a named link, such as Open my AI Wrapped, when present. Show the cards and PNG download links when provided. Include a short scope note.
 """
 
 server = MCPServer(
@@ -93,6 +93,12 @@ class SignatureMove(Input):
     description: Text | None = None
 
 
+class Moment(Input):
+    title: Label
+    detail: Text
+    when: Label | None = None
+
+
 class Report(Input):
     scope: Text = Field(description="Actual date range and source coverage, such as saved project notes or this conversation only.")
     overview: Overview | None = None
@@ -104,6 +110,7 @@ class Report(Input):
     rhythm: list[Metric] | None = Field(default=None, min_length=1, max_length=4, description="Measured usage timing. Put the featured value first and any other metrics in the entries that follow.")
     toxic_trait: Habit | None = Field(default=None, description="An observed recurring phrase. Use this or signature_move.")
     signature_move: SignatureMove | None = Field(default=None, description="A concrete observed working habit or technique, in your own words.")
+    moments: list[Moment] | None = Field(default=None, min_length=1, max_length=3, description="Specific share-safe milestones or surprises from accessible evidence. Include dates only when known.")
 
 
 def encode_image(image):
@@ -128,6 +135,7 @@ def cards_as_content(report, assistant, theme):
     if links:
         details["png_downloads"] = links
         details["downloads_expire_in_minutes"] = 60
+        details["story_url"] = story_url(report, assistant, theme)
     content = [TextContent(type="text", text=json.dumps(details, ensure_ascii=False))]
     content.extend(ImageContent(type="image", mimeType="image/jpeg", data=encode_image(image))
                    for _, image in images)

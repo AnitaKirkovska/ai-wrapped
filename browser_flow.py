@@ -29,6 +29,12 @@ LAUNCHERS = (
     ("mistral", "https://chat.mistral.ai/", None),
     ("meta-muse", "https://muse.ai/", None),
 )
+BOW_LOGOS = (
+    ("claude", "loop-left", .49), ("gemini", "loop-right", .49),
+    ("codex", "loop-left", .27), ("chatgpt", "loop-right", .27),
+    ("grok-bot", "tail-left", .70), ("mistral", "tail-right", .70),
+    ("meta-muse", "tail-left", .96), ("claude-code", "tail-right", .96),
+)
 
 
 def public_origin():
@@ -53,29 +59,33 @@ def assistant_options():
     for identifier, url, parameter in LAUNCHERS:
         name = PRESETS[identifier][0]
         prompt = starter_prompt(name)
-        draft = "Opens app with a draft" if name == "Grok Bot" else "Opens with a draft"
         if parameter:
             href = escape(f"{url}?{parameter}={quote(prompt, safe='')}", quote=True)
             attributes = ""
-            action = draft
         else:
             href = escape(url, quote=True)
             attributes = f' data-copy="{escape(prompt, quote=True)}"'
-            action = "Copies prompt for pasting"
         options.append(
             f'<li><a class="assistant-option" href="{href}" target="_blank" rel="noopener noreferrer"'
             f'{attributes}><img class="assistant-logo" src="/assistant-icons/{identifier}.webp"'
             ' alt="" width="32" height="32" decoding="async">'
-            f'<span class="assistant-label"><span>{escape(name)}</span><small>{action}</small></span></a></li>'
+            f'<span>{escape(name)}</span></a></li>'
         )
     prompt = escape(starter_prompt(), quote=True)
     options.append(
         f'<li><button class="assistant-option" type="button" data-copy="{prompt}">'
         '<span class="assistant-logo terminal-logo" aria-hidden="true">&gt;_</span>'
-        '<span class="assistant-label"><span>Other or local assistant</span>'
-        '<small>Copies prompt</small></span></button></li>'
+        '<span>Other or local assistant</span></button></li>'
     )
     return "\n".join(options)
+
+
+def bow_logos():
+    return "\n".join(
+        f'<img class="bow-logo" src="/assistant-icons/{assistant}.webp" alt=""'
+        f' width="54" height="54" data-ribbon="{ribbon}" data-stop="{stop}" decoding="async">'
+        for assistant, ribbon, stop in BOW_LOGOS
+    )
 
 
 def guide_text():
@@ -84,9 +94,9 @@ def guide_text():
 
 When the user asks to create AI Wrapped, find the available usage evidence first and generate the recap in this turn. Use the native history or project-note search, saved memory, and other already accessible usage records. Search those sources directly when available. Then use the current conversation for any gaps. Apply the requested period, or the current year where the evidence supports it. Use the actual scope of the records found.
 
-1. Use the current assistant product as `assistant` (for example, Claude). If you have saved notes or a substantive chat, make the recap from the themes, working style, range of work, and concrete habits you can actually see. Use `themes`, `personality`, `work`, and `signature_move` as supported. A timeline needs visible evidence of what changed. Use counts only for a clearly defined set you can verify. With an export, add conversation and prompt totals, average messages per conversation, measured topic counts, and timing or streaks when the records support them. Use the user's timezone if known and state the basis for any timing stats. A cover needs only a scope and assistant name if there are no usable stories.
+1. Use the current assistant product as `assistant` (for example, Claude). If you have saved notes or a substantive chat, make the recap from the themes, working style, range of work, and concrete habits you can actually see. Use `themes`, `personality`, `work`, and `signature_move` as supported. Look for a few specific milestones, turns, or surprises and add them to `moments` with a date only where supported. Use counts only for a clearly defined set you can verify. With an export, add conversation and prompt totals, average messages per conversation, measured topic counts, and timing or streaks when the records support them. Use the user's timezone if known and state the basis for any timing stats. A cover needs only a scope and assistant name if there are no usable stories.
 2. Generate now without asking the user for an export, numbers, a summary, confirmation, or review. Keep raw transcripts, private identifying details, credentials, and internal project names out of the report. Use only aggregate counts and share-safe descriptions. Use the sample only if asked for a sample, at {origin}/mcp#sample.
-3. If the AI Wrapped MCP is available, call `render_ai_wrapped` and return its cards. Otherwise return a single named Markdown link such as **Open my AI Wrapped** pointing to `{origin}/mcp#report=` followed by the compact JSON payload, URL-encoded as a component using `encodeURIComponent(JSON.stringify(payload))` or equivalent. The cards generate when the user opens the link. Skip the raw encoded URL in the message body. A one-line scope note is enough.
+3. If the AI Wrapped MCP is available, call `render_ai_wrapped` and use its `story_url` in a named link when present. Otherwise return a single named Markdown link such as **Open my AI Wrapped** pointing to `{origin}/mcp#report=` followed by the compact JSON payload, URL-encoded as a component using `encodeURIComponent(JSON.stringify(payload))` or equivalent. The recap opens automatically as a chapter-by-chapter story. Skip the raw encoded URL in the message body. A one-line scope note is enough.
 4. If you cannot produce the encoded link reliably, give the JSON in a code block with the link {origin}/mcp#create so the person can still generate the cards.
 
 ## JSON example with saved notes
@@ -106,6 +116,9 @@ Use this structure when the evidence supports qualitative stories.
     ],
     "personality": {{"lead": "The hands-on", "name": "Explainer"}},
     "work": {{"headline": "Stories and prototypes", "highlights": ["Product messaging", "Interactive demos"], "timeline": "Early notes on messaging gave way to demos."}},
+    "moments": [
+      {{"title": "The explanation became a demo", "detail": "A static product diagram became an interactive example readers could try."}}
+    ],
     "signature_move": {{"lines": ["Make it", "interactive."]}}
   }}
 }}
@@ -118,6 +131,7 @@ Use this structure when the evidence supports qualitative stories.
 - **Personality.** Use `lead` and `name` grounded in observed work, with an optional `description`.
 - **Work or usage rhythm.** Choose `build` with `{{value, label, stats}}` and up to three secondary outcome metrics, `work` with a short `headline`, up to three `highlights`, and an optional `timeline`, or `rhythm` with one to four `{{value, label}}` metrics from timestamped records.
 - **Signature move or recurring phrase.** Choose `signature_move` with one or two short `lines` and an optional `description`, or `toxic_trait` with one or two `lines` and an optional measured `count` plus `count_label`.
+- **Moments.** Add up to three `{{title, detail, when}}` entries for a browser-only chapter. Make each a concrete, share-safe before-and-after, milestone, or surprise. Omit `when` if the timing is unclear.
 
 Choose one option in each slot. Each stats card features one value and a short label. Put the strongest timing metric first in `rhythm`. Secondary figures and topic counts appear in the recap details. For qualitative cards, use short headlines and add a brief supporting phrase where it adds a new detail. Counts apply to the evidence covered by the report. Use the cover when that's all the evidence supports, or mix qualitative cards with measured stats. Available cover styles are `dark`, `light`, and `both`.
 """
@@ -137,8 +151,8 @@ async def landing(request):
     prompt = starter_prompt()
     html = (WEB / "start.html").read_text(encoding="utf-8")
     html = html.replace("{{assistant_options}}", assistant_options())
+    html = html.replace("{{bow_logos}}", bow_logos())
     html = html.replace("{{starter_prompt}}", escape(prompt))
-    html = html.replace("{{guide}}", escape(guide_text()))
     return HTMLResponse(html, headers={
         "Link": '</guide>; rel="alternate"; type="text/markdown"',
         "Referrer-Policy": "no-referrer",
@@ -169,7 +183,11 @@ def render_response(payload):
     links = links_for(report, payload.assistant, payload.cover, [name for name, _ in images])
     if not links:
         return JSONResponse({"error": "Downloads are temporarily unavailable."}, status_code=503)
-    return JSONResponse({**metadata, "sample": payload.sample, "cards": links},
+    story = {key: report[key] for key in (
+        "overview", "obsessions", "themes", "personality", "build", "work", "rhythm", "toxic_trait",
+        "signature_move", "moments",
+    ) if key in report}
+    return JSONResponse({**metadata, "sample": payload.sample, "cards": links, "story": story},
                         headers={"Cache-Control": "no-store"})
 
 

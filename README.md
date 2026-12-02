@@ -4,7 +4,7 @@ Turn your chats, saved notes, or usage data into a recap of up to five cards. Th
 
 ## Start with one link
 
-Open [AI Wrapped](https://ai-wrapped-mcp.vercel.app/mcp) and choose your assistant. Supported draft links prefill the prompt. The other options open their assistant and copy the prompt for pasting. You can also paste the same URL into your assistant and ask, “Create my AI Wrapped with this link.” The [public guide](https://ai-wrapped-mcp.vercel.app/guide) tells the assistant to search its available history or notes and generate using the evidence it finds. Opening the report link generates the cards.
+Open [AI Wrapped](https://ai-wrapped-mcp.vercel.app/mcp) and choose your assistant. Supported draft links prefill the prompt. The other options open their assistant and copy the prompt for pasting. You can also paste the same URL into your assistant and ask, “Create my AI Wrapped with this link.” The [public guide](https://ai-wrapped-mcp.vercel.app/guide) tells the assistant to search its available history or notes and generate using the evidence it finds. The report link opens a chapter-by-chapter recap, including any available moments and all card downloads.
 
 With notes or a single chat, the cards can show recurring themes, working style, work highlights, and a signature move. When records support it, the recap can show usage totals, topic shares, or a usage rhythm card. Each report states what its sources cover.
 
